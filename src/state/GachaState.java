@@ -66,5 +66,6 @@ public class GachaState extends GameState {
 
     @Override
     public void mouseMoved(int x, int y) {
+        if (gachaSystem != null) gachaSystem.mouseMoved(x, y);
     }
 }

@@ -57,6 +57,13 @@ public class GachaSystem {
     private static final int SCREEN_BANNERS = 0; // chọn 1 trong 4 thanh
     private static final int SCREEN_BANNER = 1;  // khung banner đã chọn
     private static final int SCREEN_RESULT = 2;  // kết quả
+    private static final int SCREEN_HISTORY = 3; // lịch sử quay
+
+    // ---- Lịch sử: mỗi phần tử {banner, vật phẩm}, mới nhất ở đầu ----
+    // static để không mất khi GachaState tạo lại GachaSystem mỗi lần mở
+    // (vẫn mất khi tắt game; muốn lưu lâu dài cần thêm vào SaveData)
+    private static final int HISTORY_MAX = 100;
+    private static final java.util.ArrayDeque<int[]> history = new java.util.ArrayDeque<>();
 
     private final int[] seeds;
     private final double[] energies;
@@ -70,6 +77,12 @@ public class GachaSystem {
     private String message = "";
     private final Random random = new Random();
 
+    // ---- Hiệu ứng hover cho 4 thanh banner ----
+    private int hovered = 0;                         // thanh đang được trỏ chuột (0 = không)
+    private final float[] hoverAnim = new float[5];  // 0..1, mượt dần khi vào/ra
+    private static final float HOVER_SPEED = 0.18f;  // tốc độ nổi lên (to hơn = nhanh hơn)
+    private static final double HOVER_SCALE = 0.10;  // phóng to tối đa 10%
+
     // Kết quả lần quay gần nhất
     private final List<Integer> lastResults = new ArrayList<>();
     private final List<String> lastNotes = new ArrayList<>();
@@ -78,6 +91,11 @@ public class GachaSystem {
     private final Rectangle btnOpen = new Rectangle(GamePanel.WIDTH - 120, GamePanel.HEIGHT - 100, 100, 80);
     private final Rectangle btnClose = new Rectangle(700, 30, 50, 50);
     private final Rectangle btnBack = new Rectangle(50, 30, 50, 50);
+    private final Rectangle btnHistory = new Rectangle(330, 525, 140, 45);
+    private final Rectangle btnPrev = new Rectangle(280, 530, 100, 34);
+    private final Rectangle btnNext = new Rectangle(420, 530, 100, 34);
+    private static final int HISTORY_PER_PAGE = 20;
+    private int historyPage = 0;
     private final Rectangle[] bars = new Rectangle[5];
     private final Rectangle bannerBox = new Rectangle(130, 110, 540, 380);
     private final Rectangle btnX1 = new Rectangle(190, 390, 180, 60);
@@ -105,6 +123,20 @@ public class GachaSystem {
         if (open) {
             this.screen = SCREEN_BANNERS;
             this.message = "";
+            this.hovered = 0;
+        }
+    }
+
+    /** Gọi khi chuột di chuyển (GachaState chuyển tiếp xuống) */
+    public void mouseMoved(int x, int y) {
+        hovered = 0;
+        if (open && screen == SCREEN_BANNERS) {
+            for (int i = 1; i <= 4; i++) {
+                if (bars[i].contains(x, y)) {
+                    hovered = i;
+                    break;
+                }
+            }
         }
     }
 
@@ -127,6 +159,12 @@ public class GachaSystem {
 
         switch (screen) {
             case SCREEN_BANNERS:
+                if (btnHistory.contains(x, y)) {
+                    screen = SCREEN_HISTORY;
+                    historyPage = 0;
+                    hovered = 0;
+                    break;
+                }
                 for (int i = 1; i <= 4; i++) {
                     if (bars[i].contains(x, y)) {
                         selected = i;
@@ -150,6 +188,17 @@ public class GachaSystem {
             case SCREEN_RESULT:
                 // Bấm bất kỳ chỗ nào để quay lại banner
                 screen = SCREEN_BANNER;
+                break;
+
+            case SCREEN_HISTORY:
+                if (btnBack.contains(x, y)) {
+                    screen = SCREEN_BANNERS;
+                } else if (btnPrev.contains(x, y) && historyPage > 0) {
+                    historyPage--;
+                } else if (btnNext.contains(x, y)
+                        && (historyPage + 1) * HISTORY_PER_PAGE < history.size()) {
+                    historyPage++;
+                }
                 break;
         }
         return true;
@@ -189,6 +238,7 @@ public class GachaSystem {
             case SCREEN_BANNERS: drawBanners(g2); break;
             case SCREEN_BANNER:  drawBanner(g2); break;
             case SCREEN_RESULT:  drawResult(g2); break;
+            case SCREEN_HISTORY: drawHistory(g2); break;
         }
     }
 
@@ -196,16 +246,125 @@ public class GachaSystem {
         drawCentered(g2, "VÒNG QUAY NGUYÊN TỐ", new Rectangle(0, 40, GamePanel.WIDTH, 40),
                 new Font("Arial", Font.BOLD, 26), Color.YELLOW);
 
-        for (int i = 1; i <= 4; i++) {
-            drawImageButton(g2, "bar_" + i + ".jpg", bars[i], THEME[i], "Banner " + ELEMENT[i]);
+        // Vẽ thanh đang hover sau cùng để nó nổi lên trên các thanh khác
+        for (int pass = 0; pass < 2; pass++) {
+            for (int i = 1; i <= 4; i++) {
+                // cập nhật độ nổi mượt dần
+                if (pass == 0) {
+                    float target = (i == hovered) ? 1f : 0f;
+                    hoverAnim[i] += (target - hoverAnim[i]) * HOVER_SPEED;
+                    if (Math.abs(target - hoverAnim[i]) < 0.005f) hoverAnim[i] = target;
+                }
+                boolean isTop = (i == hovered);
+                if ((pass == 0) == isTop) continue;
+
+                float a = hoverAnim[i];
+                Rectangle b = bars[i];
+
+                // phóng to quanh tâm khi đang hover
+                int dw = (int) (b.width * HOVER_SCALE * a);
+                int dh = (int) (b.height * HOVER_SCALE * a);
+                int lift = (int) (6 * a); // nhấc lên trên một chút
+
+                Rectangle r = new Rectangle(b.x - dw / 2, b.y - dh / 2 - lift,
+                        b.width + dw, b.height + dh);
+
+                // bóng đổ + viền sáng khi nổi
+                if (a > 0.01f) {
+                    g2.setColor(new Color(0, 0, 0, (int) (90 * a)));
+                    g2.fillRoundRect(r.x + 4, r.y + 8, r.width, r.height, 14, 14);
+                }
+                drawImageButton(g2, "bar_" + i + ".jpg", r, THEME[i], "Banner " + ELEMENT[i]);
+                if (a > 0.01f) {
+                    g2.setColor(new Color(255, 230, 120, (int) (230 * a)));
+                    g2.setStroke(new java.awt.BasicStroke(3f));
+                    g2.drawRoundRect(r.x, r.y, r.width, r.height, 14, 14);
+                    g2.setStroke(new java.awt.BasicStroke(1f));
+                }
+            }
         }
+
+        drawImageButton(g2, "history_btn.png", btnHistory, new Color(70, 70, 100), "LỊCH SỬ");
+    }
+
+    private void drawHistory(Graphics2D g2) {
+        drawImageButton(g2, "back.png", btnBack, new Color(90, 90, 110), "<");
+
+        drawCentered(g2, "LỊCH SỬ QUAY (" + history.size() + "/" + HISTORY_MAX + ")",
+                new Rectangle(0, 40, GamePanel.WIDTH, 40), new Font("Arial", Font.BOLD, 24), Color.YELLOW);
+
+        int tx = 130, tw = 540, rowH = 20, headY = 95, rowY = 120;
+
+        // khung nền mờ
+        g2.setColor(new Color(0, 0, 0, 170));
+        g2.fillRoundRect(tx - 10, headY - 5, tw + 20, rowH * HISTORY_PER_PAGE + 50, 14, 14);
+
+        // tiêu đề cột
+        Font head = new Font("Arial", Font.BOLD, 14);
+        g2.setFont(head);
+        g2.setColor(new Color(200, 220, 255));
+        g2.drawString("#", tx + 8, headY + 14);
+        g2.drawString("Banner", tx + 70, headY + 14);
+        g2.drawString("Vật phẩm", tx + 260, headY + 14);
+
+        if (history.isEmpty()) {
+            drawCentered(g2, "Chưa có lượt quay nào.", new Rectangle(0, 280, GamePanel.WIDTH, 30),
+                    new Font("Arial", Font.ITALIC, 16), Color.LIGHT_GRAY);
+        }
+
+        Font row = new Font("Arial", Font.PLAIN, 14);
+        g2.setFont(row);
+        int idx = 0;
+        int from = historyPage * HISTORY_PER_PAGE;
+        int to = from + HISTORY_PER_PAGE;
+        int line = 0;
+        for (int[] e : history) { // e[0] = banner, e[1] = vật phẩm (mới nhất trước)
+            if (idx >= from && idx < to) {
+                int y = rowY + line * rowH;
+                if (line % 2 == 0) {
+                    g2.setColor(new Color(255, 255, 255, 18));
+                    g2.fillRect(tx, y, tw, rowH);
+                }
+                g2.setColor(Color.LIGHT_GRAY);
+                g2.drawString(String.valueOf(idx + 1), tx + 8, y + 15);
+                g2.setColor(THEME[e[0]].brighter());
+                g2.drawString("Banner " + ELEMENT[e[0]], tx + 70, y + 15);
+                g2.setColor(itemColor(e[1]));
+                g2.drawString(itemName(e[1]), tx + 260, y + 15);
+                line++;
+            }
+            idx++;
+            if (idx >= to) break;
+        }
+
+        // nút trang trước / sau
+        int pages = Math.max(1, (history.size() + HISTORY_PER_PAGE - 1) / HISTORY_PER_PAGE);
+        drawImageButton(g2, "prev.png", btnPrev, historyPage > 0 ? new Color(70, 70, 100) : new Color(45, 45, 55), "< Trước");
+        drawImageButton(g2, "next.png", btnNext,
+                (historyPage + 1) < pages ? new Color(70, 70, 100) : new Color(45, 45, 55), "Sau >");
+        drawCentered(g2, "Trang " + (historyPage + 1) + "/" + pages,
+                new Rectangle(btnPrev.x + btnPrev.width, btnPrev.y, btnNext.x - btnPrev.x - btnPrev.width, btnPrev.height),
+                new Font("Arial", Font.BOLD, 13), Color.WHITE);
+    }
+
+    private String itemName(int item) {
+        if (item >= 1 && item <= 4) return "Hạt Giống " + ELEMENT[item];
+        if (item == 5) return "Sách Phép";
+        return "Không nhận được gì";
+    }
+
+    private Color itemColor(int item) {
+        if (item == 5) return new Color(255, 215, 0);
+        if (item >= 1 && item <= 4) return Color.WHITE;
+        return Color.GRAY;
     }
 
     private void drawBanner(Graphics2D g2) {
         drawImageButton(g2, "back.png", btnBack, new Color(90, 90, 110), "<");
 
         // Khung banner
-        BufferedImage bb = img("banner_bg.jpg");
+        BufferedImage bb = img("banner_bg_" + selected + ".jpg");
+        if (bb == null) bb = img("banner_bg.jpg"); // ảnh chung nếu chưa có ảnh riêng
         if (bb != null) {
             g2.drawImage(bb, bannerBox.x, bannerBox.y, bannerBox.width, bannerBox.height, null);
         } else {
@@ -331,6 +490,9 @@ public class GachaSystem {
         while (idx < cut.length - 1 && r >= cut[idx]) idx++;
         int item = drop[idx];
         boolean rare = (idx == cut.length - 1);
+
+        history.addFirst(new int[] { element, item });
+        while (history.size() > HISTORY_MAX) history.removeLast();
 
         if (item >= 1 && item <= 4) {
             seeds[item]++;
