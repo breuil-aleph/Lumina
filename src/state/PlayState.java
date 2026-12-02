@@ -12,8 +12,10 @@ import map.TempleArea;
 import map.WaterArea;
 import map.WindArea;
 import ui.AvatarDialogueBubble;
+import ui.PlayHUD;
 import java.awt.Color;
 import java.awt.Font;
+import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.Polygon;
 import java.awt.Rectangle;
@@ -38,18 +40,18 @@ public class PlayState extends GameState {
     // TOẠ ĐỘ TRỌNG TÂM CỦA ĐỀN THỜ TRUNG TÂM (ĐẢO 0)
     public static final int TEMPLE_CENTER_X = 5000;
     public static final int TEMPLE_CENTER_Y = 2000;
-    public static final int TEMPLE_SIZE = 8;  // Đảo Đền 8x8 ô
+    public static final int TEMPLE_SIZE = 8; // Đảo Đền 8x8 ô
     public static final int ISLAND_SIZE = 12; // 4 Đảo nguyên tố 12x12 ô
 
     // KHUNG BOUNDING BOX CHO CAMERA CLAMPING
-    public static final double MAP_TOTAL_WIDTH  = 13000;
+    public static final double MAP_TOTAL_WIDTH = 13000;
     public static final double MAP_TOTAL_HEIGHT = 10000;
-    public static final double MAP_BOUND_LEFT   = TEMPLE_CENTER_X - (MAP_TOTAL_WIDTH / 2.0);
-    public static final double MAP_BOUND_RIGHT  = TEMPLE_CENTER_X + (MAP_TOTAL_WIDTH / 2.0);
-    public static final double MAP_BOUND_TOP    = TEMPLE_CENTER_Y - (MAP_TOTAL_HEIGHT / 2.0);
+    public static final double MAP_BOUND_LEFT = TEMPLE_CENTER_X - (MAP_TOTAL_WIDTH / 2.0);
+    public static final double MAP_BOUND_RIGHT = TEMPLE_CENTER_X + (MAP_TOTAL_WIDTH / 2.0);
+    public static final double MAP_BOUND_TOP = TEMPLE_CENTER_Y - (MAP_TOTAL_HEIGHT / 2.0);
     public static final double MAP_BOUND_BOTTOM = TEMPLE_CENTER_Y + (MAP_TOTAL_HEIGHT / 2.0);
-    public static final double MAP_CENTER_X     = TEMPLE_CENTER_X;
-    public static final double MAP_CENTER_Y     = TEMPLE_CENTER_Y;
+    public static final double MAP_CENTER_X = TEMPLE_CENTER_X;
+    public static final double MAP_CENTER_Y = TEMPLE_CENTER_Y;
 
     private BufferedImage bgImage;
     private FireArea fireArea;
@@ -78,8 +80,15 @@ public class PlayState extends GameState {
 
     // HUD Buttons
     private Rectangle btnAvatar, btnGacha, btnReadBook;
-    private Rectangle btnUpgrade;
-    private Rectangle btnSaveGame;
+    private PlayHUD playHUD;
+
+    // Avatar hover animation
+    private boolean avatarHovered = false;
+    private float avatarHoverAnim = 0f;
+
+    private static final float AVATAR_HOVER_SPEED = 0.25f;
+    private static final double AVATAR_HOVER_SCALE = 0.10;
+    private static final int AVATAR_HOVER_LIFT = 6;
 
     // Dữ liệu thống kê người chơi
     private PlayerStats playerStats = new PlayerStats();
@@ -108,11 +117,10 @@ public class PlayState extends GameState {
 
     @Override
     public void init() {
-        btnAvatar = new Rectangle(20, GamePanel.HEIGHT - 100, 80, 80);
+        btnAvatar = new Rectangle(20, GamePanel.HEIGHT - 116, 96, 96);
         btnGacha = new Rectangle(GamePanel.WIDTH - 120, GamePanel.HEIGHT - 100, 100, 80);
         btnReadBook = new Rectangle(GamePanel.WIDTH - 240, GamePanel.HEIGHT - 90, 110, 70);
-        btnUpgrade = new Rectangle(GamePanel.WIDTH - 220, 20, 200, 45);
-        btnSaveGame = new Rectangle(GamePanel.WIDTH - 330, 20, 100, 45);
+        playHUD = new PlayHUD();
         avatarDialogueBubble = new AvatarDialogueBubble();
 
         seeds[1] = 5;
@@ -120,6 +128,13 @@ public class PlayState extends GameState {
         mapUnlocked[2] = false;
         mapUnlocked[3] = false;
         mapUnlocked[4] = false;
+
+        // TODO: CHEAT
+        for (int i = 1; i <= 4; i++) {
+            seeds[i] = 1000;
+            energies[i] = 1000;
+            mapUnlocked[i] = true;
+        }
 
         // Đảm bảo ban đầu luôn có Lumi
         if (!unlockedAvatarIds.contains("lumi")) {
@@ -226,17 +241,21 @@ public class PlayState extends GameState {
     }
 
     private static boolean isKnownAvatarId(String id) {
-        if (id == null) return false;
+        if (id == null)
+            return false;
         for (String knownId : AVATAR_IDS) {
-            if (knownId.equals(id)) return true;
+            if (knownId.equals(id))
+                return true;
         }
         return false;
     }
 
     private void normalizeAvatarData() {
-        if (unlockedAvatarIds == null) unlockedAvatarIds = new java.util.ArrayList<>();
+        if (unlockedAvatarIds == null)
+            unlockedAvatarIds = new java.util.ArrayList<>();
         unlockedAvatarIds.removeIf(id -> !isKnownAvatarId(id));
-        if (!unlockedAvatarIds.contains("lumi")) unlockedAvatarIds.add("lumi");
+        if (!unlockedAvatarIds.contains("lumi"))
+            unlockedAvatarIds.add("lumi");
         if (!isKnownAvatarId(activeAvatarId) || !unlockedAvatarIds.contains(activeAvatarId)) {
             activeAvatarId = "lumi";
         }
@@ -248,7 +267,8 @@ public class PlayState extends GameState {
             try {
                 BufferedImage img = ImageIO.read(new File(path));
                 avatarChibiImages[i] = img;
-                if (img == null) System.err.println("Missing/invalid avatar image: " + path + " (fallback enabled)");
+                if (img == null)
+                    System.err.println("Missing/invalid avatar image: " + path + " (fallback enabled)");
             } catch (IOException | SecurityException e) {
                 avatarChibiImages[i] = null;
                 System.err.println("Cannot load avatar image: " + path + " (fallback enabled): " + e.getMessage());
@@ -256,19 +276,11 @@ public class PlayState extends GameState {
         }
     }
 
-    private void drawImageFit(Graphics2D g2, BufferedImage image, int x, int y, int width, int height) {
-        double scale = Math.min((double) width / image.getWidth(), (double) height / image.getHeight());
-        int drawWidth = (int) Math.round(image.getWidth() * scale);
-        int drawHeight = (int) Math.round(image.getHeight() * scale);
-        int drawX = x + (width - drawWidth) / 2;
-        int drawY = y + (height - drawHeight) / 2;
-        g2.drawImage(image, drawX, drawY, drawWidth, drawHeight, null);
-    }
-
     private int getActiveAvatarIndex() {
         normalizeAvatarData();
         for (int i = 0; i < AVATAR_IDS.length; i++) {
-            if (AVATAR_IDS[i].equals(activeAvatarId)) return i;
+            if (AVATAR_IDS[i].equals(activeAvatarId))
+                return i;
         }
         return 0;
     }
@@ -284,15 +296,18 @@ public class PlayState extends GameState {
     }
 
     public boolean unlockAvatar(String id) {
-        if (!isKnownAvatarId(id)) return false;
+        if (!isKnownAvatarId(id))
+            return false;
         normalizeAvatarData();
-        if (!unlockedAvatarIds.contains(id)) unlockedAvatarIds.add(id);
+        if (!unlockedAvatarIds.contains(id))
+            unlockedAvatarIds.add(id);
         return true;
     }
 
     public boolean equipAvatar(String id) {
         normalizeAvatarData();
-        if (!isKnownAvatarId(id) || !unlockedAvatarIds.contains(id)) return false;
+        if (!isKnownAvatarId(id) || !unlockedAvatarIds.contains(id))
+            return false;
         activeAvatarId = id;
         return true;
     }
@@ -302,7 +317,8 @@ public class PlayState extends GameState {
         // ĐẢO 0: ĐỀN THỜ TRUNG TÂM (8x8 ô) - Độc lập ở giữa ngũ giác
         // =========================================================
         templeArea.drawTiles(g2); // Tự động vẽ ảnh nền temple_island.png
-        drawIslandLabel(g2, "ĐỀN THỜ TRUNG TÂM [NIÊM PHONG]", TEMPLE_CENTER_X, TEMPLE_CENTER_Y + 520, new Color(255, 215, 0));
+        drawIslandLabel(g2, "ĐỀN THỜ TRUNG TÂM [NIÊM PHONG]", TEMPLE_CENTER_X, TEMPLE_CENTER_Y + 520,
+                new Color(255, 215, 0));
 
         // =========================================================
         // 4 ĐẢO NGUYÊN TỐ (XẾP THEO 4 CÁNH DƯỚI CỦA NGŨ GIÁC)
@@ -315,12 +331,14 @@ public class PlayState extends GameState {
         // 2. Đảo Nước (Đông Bắc)
         waterArea.drawTiles(g2);
         drawIslandLabel(g2, "ĐẢO NƯỚC [" + (mapUnlocked[2] ? "MỞ" : "KHÓA") + "]",
-                ImageHelper.getIslandCenterX(2), ImageHelper.getIslandCenterY(2) + 800, mapUnlocked[2] ? Color.CYAN : Color.GRAY);
+                ImageHelper.getIslandCenterX(2), ImageHelper.getIslandCenterY(2) + 800,
+                mapUnlocked[2] ? Color.CYAN : Color.GRAY);
 
         // 3. Đảo Đất/Sét (Tây Nam)
         earthArea.drawTiles(g2);
         drawIslandLabel(g2, "ĐẢO ĐẤT [" + (mapUnlocked[3] ? "MỞ" : "KHÓA") + "]",
-                ImageHelper.getIslandCenterX(3), ImageHelper.getIslandCenterY(3) + 800, mapUnlocked[3] ? new Color(205, 133, 63) : Color.GRAY);
+                ImageHelper.getIslandCenterX(3), ImageHelper.getIslandCenterY(3) + 800,
+                mapUnlocked[3] ? new Color(205, 133, 63) : Color.GRAY);
 
         // 4. Đảo Gió (Đông Nam) - có phóng to nhẹ
         int windCx = ImageHelper.getIslandCenterX(4);
@@ -335,7 +353,8 @@ public class PlayState extends GameState {
         g2.setTransform(oldTransform);
 
         drawIslandLabel(g2, "ĐẢO GIÓ [" + (mapUnlocked[4] ? "MỞ" : "KHÓA") + "]",
-                ImageHelper.getIslandCenterX(4), ImageHelper.getIslandCenterY(4) + 800, mapUnlocked[4] ? Color.GREEN : Color.GRAY);
+                ImageHelper.getIslandCenterX(4), ImageHelper.getIslandCenterY(4) + 800,
+                mapUnlocked[4] ? Color.GREEN : Color.GRAY);
 
         // =========================================================
         // VIỀN SÁNG Ô ĐANG ĐƯỢC CHỌN (BÁO HIỆU CÓ ĐƯỢC TRỒNG HAY KHÔNG)
@@ -375,7 +394,8 @@ public class PlayState extends GameState {
         for (int i = 1; i <= 4; i++) {
             for (int r = 0; r < ISLAND_SIZE; r++) {
                 for (int c = 0; c < ISLAND_SIZE; c++) {
-                    if (plants[i][r][c] != null) plants[i][r][c].draw(g2);
+                    if (plants[i][r][c] != null)
+                        plants[i][r][c].draw(g2);
                 }
             }
         }
@@ -389,9 +409,12 @@ public class PlayState extends GameState {
      * Kiểm tra xem ô (r, c) của hòn đảo có cho phép trồng cây hay không
      */
     private boolean isTilePlantable(int islandId, int r, int c) {
-        if (islandId == 0) return false; // Đền thờ không cho trồng
-        if (islandId < 1 || islandId > 4) return false;
-        if (!mapUnlocked[islandId]) return false; // Chưa mở khoá đảo
+        if (islandId == 0)
+            return false; // Đền thờ không cho trồng
+        if (islandId < 1 || islandId > 4)
+            return false;
+        if (!mapUnlocked[islandId])
+            return false; // Chưa mở khoá đảo
 
         MapArea area = islandAreas[islandId];
         return area != null && area.isPlantable(r, c);
@@ -399,9 +422,8 @@ public class PlayState extends GameState {
 
     private Polygon getDiamondPolygon(int centerX, int centerY, int w, int h) {
         return new Polygon(
-                new int[]{centerX, centerX + w / 2, centerX, centerX - w / 2},
-                new int[]{centerY - h / 2, centerY, centerY + h / 2, centerY}, 4
-        );
+                new int[] { centerX, centerX + w / 2, centerX, centerX - w / 2 },
+                new int[] { centerY - h / 2, centerY, centerY + h / 2, centerY }, 4);
     }
 
     private void drawIslandLabel(Graphics2D g2, String text, int x, int y, Color c) {
@@ -412,29 +434,55 @@ public class PlayState extends GameState {
         g2.drawString(text, x - 180, y);
     }
 
-    private void drawStaticUI(Graphics2D g2) {
-        // Nút Avatar
-        g2.setColor(new Color(30, 40, 60, 230));
-        g2.fillRoundRect(btnAvatar.x, btnAvatar.y, btnAvatar.width, btnAvatar.height, 15, 15);
-        g2.setColor(Color.CYAN);
-        g2.drawRoundRect(btnAvatar.x, btnAvatar.y, btnAvatar.width, btnAvatar.height, 15, 15);
+    private void drawStaticUI(Graphics2D g2) { //
+        // Nút Avatar - hover VFX
+        float target = avatarHovered ? 1f : 0f;
 
-        // Lấy ảnh chibi của avatar đang trang bị
+        avatarHoverAnim += (target - avatarHoverAnim) * AVATAR_HOVER_SPEED;
+
+        if (Math.abs(target - avatarHoverAnim) < 0.005f) {
+            avatarHoverAnim = target;
+        }
+
+        float a = avatarHoverAnim;
+
+        // Tính kích thước và vị trí mới quanh tâm
+        int dw = (int) (btnAvatar.width * AVATAR_HOVER_SCALE * a);
+        int dh = (int) (btnAvatar.height * AVATAR_HOVER_SCALE * a);
+        int lift = (int) (AVATAR_HOVER_LIFT * a);
+
+        Rectangle avatarBounds = new Rectangle(
+                btnAvatar.x - dw / 2,
+                btnAvatar.y - dh / 2 - lift,
+                btnAvatar.width + dw,
+                btnAvatar.height + dh);
+
+        
         int activeIndex = getActiveAvatarIndex();
         BufferedImage chibiImg = avatarChibiImages[activeIndex];
 
         if (chibiImg != null) {
-            drawImageFit(g2, chibiImg, btnAvatar.x + 5, btnAvatar.y + 5,
-                    btnAvatar.width - 10, btnAvatar.height - 10);
+            g2.drawImage(
+                    chibiImg,
+                    avatarBounds.x,
+                    avatarBounds.y,
+                    avatarBounds.width,
+                    avatarBounds.height,
+                    null);
         } else {
-            g2.setColor(new Color(45, 55, 75));
-            g2.fillOval(btnAvatar.x + 8, btnAvatar.y + 8, btnAvatar.width - 16, btnAvatar.height - 16);
             g2.setColor(Color.WHITE);
             g2.setFont(new Font("Arial", Font.BOLD, 30));
-            String initial = activeAvatarId.isEmpty() ? "L" : activeAvatarId.substring(0, 1).toUpperCase();
-            java.awt.FontMetrics fm = g2.getFontMetrics();
-            g2.drawString(initial, btnAvatar.x + (btnAvatar.width - fm.stringWidth(initial)) / 2,
-                    btnAvatar.y + (btnAvatar.height + fm.getAscent()) / 2 - 5);
+
+            String initial = activeAvatarId.isEmpty()
+                    ? "L"
+                    : activeAvatarId.substring(0, 1).toUpperCase();
+
+            FontMetrics fm = g2.getFontMetrics();
+
+            g2.drawString(
+                    initial,
+                    avatarBounds.x + (avatarBounds.width - fm.stringWidth(initial)) / 2,
+                    avatarBounds.y + (avatarBounds.height + fm.getAscent()) / 2);
         }
 
         // Nút Gacha (Mở GachaState)
@@ -462,44 +510,25 @@ public class PlayState extends GameState {
             g2.drawString("SÁCH PHÉP", btnReadBook.x + 13, btnReadBook.y + 40);
         }
 
-        // Bảng tài nguyên góc trên bên trái
-        g2.setColor(new Color(20, 25, 35, 230));
-        g2.fillRoundRect(15, 15, 420, 85, 12, 12);
-        g2.setColor(new Color(255, 215, 0));
-        g2.drawRoundRect(15, 15, 420, 85, 12, 12);
+        // HUD Tài nguyên, Nút Lưu Game và Nút Nâng Cấp
+        boolean showUpgrade = false;
+        int nextLevel = 0;
+        int upgradeCost = 0;
 
-        g2.setFont(new Font("Arial", Font.BOLD, 13));
-        g2.setColor(new Color(255, 120, 80));
-        g2.drawString(String.format("Lửa: %.1f NL | %d Hạt", energies[1], seeds[1]), 25, 38);
-        g2.setColor(new Color(80, 180, 255));
-        g2.drawString(String.format("Nước: %.1f NL | %d Hạt", energies[2], seeds[2]), 225, 38);
-        g2.setColor(new Color(210, 140, 80));
-        g2.drawString(String.format("Đất: %.1f NL | %d Hạt", energies[3], seeds[3]), 25, 65);
-        g2.setColor(new Color(100, 255, 150));
-        g2.drawString(String.format("Gió: %.1f NL | %d Hạt", energies[4], seeds[4]), 225, 65);
-
-        // Nút Lưu Game
-        g2.setColor(new Color(40, 90, 160));
-        g2.fillRoundRect(btnSaveGame.x, btnSaveGame.y, btnSaveGame.width, btnSaveGame.height, 10, 10);
-        g2.setColor(Color.WHITE);
-        g2.drawRoundRect(btnSaveGame.x, btnSaveGame.y, btnSaveGame.width, btnSaveGame.height, 10, 10);
-        g2.setFont(new Font("Arial", Font.BOLD, 14));
-        g2.drawString("LƯU GAME", btnSaveGame.x + 12, btnSaveGame.y + 28);
-
-        // Nút Nâng Cấp cây
         if (selectedIsland >= 1 && selectedIsland <= 4 && selectedRow >= 0 && selectedCol >= 0) {
             Plant p = plants[selectedIsland][selectedRow][selectedCol];
             if (p != null && p.getLevel() < 3) {
                 int cost = p.getUpgradeCost();
                 if (energies[p.getElementId()] >= cost) {
-                    g2.setColor(new Color(40, 120, 60));
-                    g2.fillRoundRect(btnUpgrade.x, btnUpgrade.y, btnUpgrade.width, btnUpgrade.height, 10, 10);
-                    g2.setColor(Color.WHITE);
-                    g2.drawRoundRect(btnUpgrade.x, btnUpgrade.y, btnUpgrade.width, btnUpgrade.height, 10, 10);
-                    g2.setFont(new Font("Arial", Font.BOLD, 14));
-                    g2.drawString("Nâng Lv." + (p.getLevel() + 1) + " (" + cost + " NL)", btnUpgrade.x + 15, btnUpgrade.y + 28);
+                    showUpgrade = true;
+                    nextLevel = p.getLevel() + 1;
+                    upgradeCost = cost;
                 }
             }
+        }
+
+        if (playHUD != null) {
+            playHUD.draw(g2, energies, seeds, showUpgrade, nextLevel, upgradeCost);
         }
     }
 
@@ -549,7 +578,7 @@ public class PlayState extends GameState {
         }
 
         // Click Lưu Game
-        if (btnSaveGame.contains(x, y)) {
+        if (playHUD != null && playHUD.isSaveClicked(x, y)) {
             gsm.openSaveMenu(this);
             return;
         }
@@ -563,7 +592,7 @@ public class PlayState extends GameState {
         // Nâng cấp cây trên đảo
         if (selectedIsland >= 1 && selectedIsland <= 4 && selectedRow >= 0 && selectedCol >= 0) {
             Plant p = plants[selectedIsland][selectedRow][selectedCol];
-            if (btnUpgrade.contains(x, y) && p != null && p.getLevel() < 3) {
+            if (playHUD != null && playHUD.isUpgradeClicked(x, y) && p != null && p.getLevel() < 3) {
                 int cost = p.getUpgradeCost();
                 if (energies[p.getElementId()] >= cost) {
                     energies[p.getElementId()] -= cost;
@@ -662,12 +691,16 @@ public class PlayState extends GameState {
      * Nạp dữ liệu từ file save vào trò chơi
      */
     public void importSaveData(SaveData d) {
-        if (d == null) return;
+        if (d == null)
+            return;
 
         this.difficultyMultiplier = d.difficultyMultiplier;
-        if (d.seeds != null && d.seeds.length >= 5) System.arraycopy(d.seeds, 0, this.seeds, 0, 5);
-        if (d.energies != null && d.energies.length >= 5) System.arraycopy(d.energies, 0, this.energies, 0, 5);
-        if (d.mapUnlocked != null && d.mapUnlocked.length >= 5) System.arraycopy(d.mapUnlocked, 0, this.mapUnlocked, 0, 5);
+        if (d.seeds != null && d.seeds.length >= 5)
+            System.arraycopy(d.seeds, 0, this.seeds, 0, 5);
+        if (d.energies != null && d.energies.length >= 5)
+            System.arraycopy(d.energies, 0, this.energies, 0, 5);
+        if (d.mapUnlocked != null && d.mapUnlocked.length >= 5)
+            System.arraycopy(d.mapUnlocked, 0, this.mapUnlocked, 0, 5);
         this.hasMagicBook = d.hasMagicBook;
 
         // Khôi phục avatar
@@ -728,12 +761,14 @@ public class PlayState extends GameState {
     }
 
     public double getEnergy(int elementId) {
-        if (elementId < 1 || elementId > 4) return 0.0;
+        if (elementId < 1 || elementId > 4)
+            return 0.0;
         return energies[elementId];
     }
 
     public int getSeeds(int elementId) {
-        if (elementId < 1 || elementId > 4) return 0;
+        if (elementId < 1 || elementId > 4)
+            return 0;
         return seeds[elementId];
     }
 
@@ -755,5 +790,7 @@ public class PlayState extends GameState {
     }
 
     @Override
-    public void mouseMoved(int x, int y) {}
+    public void mouseMoved(int x, int y) {
+        avatarHovered = !isReadingBook && btnAvatar.contains(x, y);
+    }
 }
