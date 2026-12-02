@@ -58,6 +58,7 @@ public class GachaSystem {
     private static final int SCREEN_BANNER = 1;  // khung banner đã chọn
     private static final int SCREEN_RESULT = 2;  // kết quả
     private static final int SCREEN_HISTORY = 3; // lịch sử quay
+    private static final int SCREEN_DETAIL = 4;  // chi tiết cơ chế
 
     // ---- Lịch sử: mỗi phần tử {banner, vật phẩm}, mới nhất ở đầu ----
     // static để không mất khi GachaState tạo lại GachaSystem mỗi lần mở
@@ -91,7 +92,8 @@ public class GachaSystem {
     private final Rectangle btnOpen = new Rectangle(GamePanel.WIDTH - 120, GamePanel.HEIGHT - 100, 100, 80);
     private final Rectangle btnClose = new Rectangle(700, 30, 50, 50);
     private final Rectangle btnBack = new Rectangle(50, 30, 50, 50);
-    private final Rectangle btnHistory = new Rectangle(330, 525, 140, 45);
+    private final Rectangle btnDetail = new Rectangle(30, 530, 120, 45);   // góc dưới trái
+    private final Rectangle btnHistory = new Rectangle(160, 530, 120, 45); // cạnh nút Chi tiết
     private final Rectangle btnPrev = new Rectangle(280, 530, 100, 34);
     private final Rectangle btnNext = new Rectangle(420, 530, 100, 34);
     private static final int HISTORY_PER_PAGE = 20;
@@ -159,6 +161,11 @@ public class GachaSystem {
 
         switch (screen) {
             case SCREEN_BANNERS:
+                if (btnDetail.contains(x, y)) {
+                    screen = SCREEN_DETAIL;
+                    hovered = 0;
+                    break;
+                }
                 if (btnHistory.contains(x, y)) {
                     screen = SCREEN_HISTORY;
                     historyPage = 0;
@@ -188,6 +195,12 @@ public class GachaSystem {
             case SCREEN_RESULT:
                 // Bấm bất kỳ chỗ nào để quay lại banner
                 screen = SCREEN_BANNER;
+                break;
+
+            case SCREEN_DETAIL:
+                if (btnBack.contains(x, y)) {
+                    screen = SCREEN_BANNERS;
+                }
                 break;
 
             case SCREEN_HISTORY:
@@ -239,6 +252,7 @@ public class GachaSystem {
             case SCREEN_BANNER:  drawBanner(g2); break;
             case SCREEN_RESULT:  drawResult(g2); break;
             case SCREEN_HISTORY: drawHistory(g2); break;
+            case SCREEN_DETAIL:  drawDetail(g2); break;
         }
     }
 
@@ -284,7 +298,67 @@ public class GachaSystem {
             }
         }
 
+        drawImageButton(g2, "detail_btn.png", btnDetail, new Color(70, 70, 100), "CHI TIẾT");
         drawImageButton(g2, "history_btn.png", btnHistory, new Color(70, 70, 100), "LỊCH SỬ");
+    }
+
+    private void drawDetail(Graphics2D g2) {
+        drawImageButton(g2, "back.png", btnBack, new Color(90, 90, 110), "<");
+        drawCentered(g2, "CHI TIẾT CƠ CHẾ GACHA", new Rectangle(0, 40, GamePanel.WIDTH, 40),
+                new Font("Arial", Font.BOLD, 24), Color.YELLOW);
+
+        int cx = 100, cw = 600, ch = 95;
+        for (int e = 1; e <= 4; e++) {
+            int cy = 100 + (e - 1) * 105;
+
+            g2.setColor(new Color(0, 0, 0, 170));
+            g2.fillRoundRect(cx, cy, cw, ch, 14, 14);
+            g2.setColor(THEME[e].brighter());
+            g2.drawRoundRect(cx, cy, cw, ch, 14, 14);
+
+            drawItem(g2, e, cx + 12, cy + 12, 40); // ảnh hạt của banner
+
+            g2.setFont(new Font("Arial", Font.BOLD, 16));
+            g2.setColor(Color.YELLOW);
+            g2.drawString("Banner " + ELEMENT[e], cx + 66, cy + 24);
+
+            g2.setFont(new Font("Arial", Font.PLAIN, 13));
+            g2.setColor(new Color(200, 240, 255));
+            g2.drawString("Tốn NL " + ELEMENT[e] + ":  x1 = " + COST_X1[e] + " NL   |   x10 = " + COST_X10[e] + " NL",
+                    cx + 66, cy + 46);
+
+            g2.setColor(Color.WHITE);
+            g2.drawString("Tỉ lệ:  " + rateLine(e), cx + 66, cy + 66);
+
+            g2.setFont(new Font("Arial", Font.ITALIC, 12));
+            g2.setColor(new Color(255, 230, 120));
+            g2.drawString(rareNote(e), cx + 66, cy + 84);
+        }
+    }
+
+    private String shortName(int item) {
+        if (item >= 1 && item <= 4) return "Hạt " + ELEMENT[item];
+        if (item == 5) return "Sách Phép";
+        return "Hụt";
+    }
+
+    /** Tạo dòng tỉ lệ từ bảng CUT/DROP nên luôn khớp với logic quay */
+    private String rateLine(int e) {
+        StringBuilder sb = new StringBuilder();
+        int prev = 0;
+        for (int i = 0; i < CUT[e].length; i++) {
+            if (i > 0) sb.append("  |  ");
+            sb.append(CUT[e][i] - prev).append("% ").append(shortName(DROP[e][i]));
+            prev = CUT[e][i];
+        }
+        return sb.toString();
+    }
+
+    private String rareNote(int e) {
+        int last = DROP[e][DROP[e].length - 1];
+        int pct = CUT[e][CUT[e].length - 1] - CUT[e][CUT[e].length - 2];
+        if (last == 5) return "Hiếm " + pct + "%: nhận Quyển Sách Phép";
+        return "Hiếm " + pct + "%: nhận Hạt " + ELEMENT[last] + " và mở khóa Đảo " + ELEMENT[last];
     }
 
     private void drawHistory(Graphics2D g2) {
@@ -377,13 +451,16 @@ public class GachaSystem {
         drawCentered(g2, "BANNER " + ELEMENT[selected].toUpperCase(),
                 new Rectangle(bannerBox.x, bannerBox.y + 20, bannerBox.width, 40),
                 new Font("Arial", Font.BOLD, 24), Color.YELLOW);
-        drawCentered(g2, TITLES[selected],
-                new Rectangle(bannerBox.x, bannerBox.y + 70, bannerBox.width, 30),
-                new Font("Arial", Font.PLAIN, 13), Color.WHITE);
-
-        drawCentered(g2, "NL " + ELEMENT[selected] + " hiện có: " + String.format("%.1f", energies[selected]),
-                new Rectangle(bannerBox.x, bannerBox.y + 120, bannerBox.width, 30),
-                new Font("Arial", Font.BOLD, 16), new Color(200, 240, 255));
+        // Ô năng lượng hiện có ở góc phải trên (muốn góc trái: đổi x thành bannerBox.x + 12)
+        Rectangle eb = new Rectangle(bannerBox.x + bannerBox.width - 122, bannerBox.y + 12, 110, 44);
+        g2.setColor(new Color(0, 0, 0, 150));
+        g2.fillRoundRect(eb.x, eb.y, eb.width, eb.height, 12, 12);
+        g2.setColor(THEME[selected].brighter());
+        g2.drawRoundRect(eb.x, eb.y, eb.width, eb.height, 12, 12);
+        drawItem(g2, selected, eb.x + 6, eb.y + 6, 32); // ảnh seed_1..4 theo banner
+        g2.setFont(new Font("Arial", Font.BOLD, 18));
+        g2.setColor(Color.WHITE);
+        g2.drawString(String.format("%.1f", energies[selected]), eb.x + 46, eb.y + 29);
 
         // 2 nút quay
         drawImageButton(g2, "btn_x1.jpg", btnX1, THEME[selected], "QUAY x1");
