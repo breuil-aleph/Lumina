@@ -89,13 +89,18 @@ public class WindArea extends MapArea {
         return FOOT;
     }
 
+    private static final int[][] EXTRA_BLOCKED = {
+        {9,3}, {9,5}, {9,6}, {9,9}, {6,9}, {4,9}, {3,9}, {2,2}, {5, 5}
+    };
+
     @Override
     public boolean isPlantable(int r, int c) {
-        for (int[] p : PLOTS) {
-            if (r >= p[0] && r <= p[1] && c >= p[2] && c <= p[3])
-                return true;
+        if (r > SIZE - 3 || c > SIZE - 3 || r < 2 || c < 2) return false;
+        for (int[] tile : EXTRA_BLOCKED) {
+            if (tile[0] == r && tile[1] == c) return false;
         }
-        return false;
+
+        return true;
     }
 
     private double isoX(double r, double c) {

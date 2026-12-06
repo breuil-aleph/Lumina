@@ -73,17 +73,26 @@ public class GamePanel extends JPanel implements Runnable {
 
     private void setupMouseListeners() {
         MouseAdapter ma = new MouseAdapter() {
+            int pressX, pressY;
             int lastX, lastY;
+            boolean isDragging = false;
 
             @Override
-                public void mousePressed(MouseEvent e) {
+            public void mousePressed(MouseEvent e) {
                 requestFocusInWindow();
-                lastX = e.getX();
-                lastY = e.getY();
-                gsm.mousePressed(e.getX(), e.getY());
+                pressX = lastX = e.getX();
+                pressY = lastY = e.getY();
+                isDragging = false;
             }
+
             @Override
             public void mouseDragged(MouseEvent e) {
+                if (gsm.isEndingActive()) return;
+                // Nếu di chuyển chuột quá 5px thì tính là đang kéo camera, không phải click chọn ô
+                if (Math.hypot(e.getX() - pressX, e.getY() - pressY) > 5) {
+                    isDragging = true;
+                }
+
                 gsm.recordPlayerActivity();
                 cameraX += (e.getX() - lastX) / zoom;
                 cameraY += (e.getY() - lastY) / zoom;
@@ -92,6 +101,16 @@ public class GamePanel extends JPanel implements Runnable {
 
                 clampCamera();
             }
+
+            @Override
+            public void mouseReleased(MouseEvent e) {
+                // Chỉ kích hoạt chọn ô / bấm nút UI khi người chơi KHÔNG kéo chuột
+                if (!isDragging) {
+                    gsm.mousePressed(e.getX(), e.getY());
+                }
+                isDragging = false;
+            }
+
             @Override
             public void mouseMoved(MouseEvent e) {
                 gsm.mouseMoved(e.getX(), e.getY());
@@ -99,16 +118,15 @@ public class GamePanel extends JPanel implements Runnable {
 
             @Override
             public void mouseWheelMoved(MouseWheelEvent e) {
+                if (gsm.isEndingActive()) return;
                 gsm.recordPlayerActivity();
                 double mouseX = e.getX();
                 double mouseY = e.getY();
 
-                // Toạ độ thế giới dưới trỏ chuột trước khi đổi tỉ lệ phóng
                 double worldXBefore = (mouseX / zoom) - cameraX;
                 double worldYBefore = (mouseY / zoom) - cameraY;
 
-                // Giới hạn tỉ lệ zoom tối thiểu 0.08x và tối đa 1.5x
-                double minZoom = 0.08;
+                double minZoom = 0.062;
                 double maxZoom = 1.5;
 
                 if (e.getWheelRotation() < 0) {
@@ -117,7 +135,6 @@ public class GamePanel extends JPanel implements Runnable {
                     zoom = Math.max(minZoom, zoom / 1.15);
                 }
 
-                // Cập nhật lại góc nhìn bám sát vị trí con trỏ chuột
                 cameraX = (mouseX / zoom) - worldXBefore;
                 cameraY = (mouseY / zoom) - worldYBefore;
 

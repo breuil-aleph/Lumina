@@ -179,7 +179,7 @@ public class MenuState extends GameState {
     @Override
     public void mousePressed(int x, int y) {
         if (btnNew.contains(x, y)) {
-            gsm.setState(GameStateManager.CHARACTER_SELECT);
+            gsm.startNewGameDirectly();
         } else if (btnLoad.contains(x, y)) {
             gsm.openLoadMenu();
         } else if (btnSetting.contains(x, y)) {
