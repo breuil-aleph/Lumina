@@ -258,13 +258,20 @@ public class FireArea extends MapArea {
     }
 
     // Thêm hàm này vào FireArea.java
+    private static final int[][] EXTRA_BLOCKED = {
+        {9,0}, {9,1}, {0,0}, {0,1}, {5,9}, {6,9}
+        // Nhìn tọa độ (r, c) màu xanh trên Đảo Lửa, ô nào đè lên đá/dung nham thì điền vào đây:
+    };
+
     @Override
     public boolean isPlantable(int r, int c) {
-        // Né 2 vòng đá ngoài cùng (núi lửa bao quanh)
-        if (r < 2 || r > SIZE - 3 || c < 2 || c > SIZE - 3) return false;
-        
-        // Né 4 ô lõi dung nham trung tâm
-        if ((r == 5 || r == 6) && (c == 5 || c == 6)) return false;
+        // Né 2 vòng đá ngoài cùng
+        if (r > SIZE - 3 || c > SIZE - 3) return false;
+
+        // Né các ô lẻ bạn muốn xóa thêm
+        for (int[] tile : EXTRA_BLOCKED) {
+            if (tile[0] == r && tile[1] == c) return false;
+        }
 
         return true;
     }

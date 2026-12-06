@@ -9,7 +9,6 @@ public class GameStateManager {
 
     public static final int INTRO = 0;
     public static final int MENU = 1;
-    public static final int CHARACTER_SELECT = 2;
     public static final int STORY = 3;
     public static final int PLAY = 4;
     public static final int AVATAR = 5;
@@ -25,23 +24,18 @@ public class GameStateManager {
             currentState = new IntroState(this);
         else if (state == MENU)
             currentState = new MenuState(this);
-        else if (state == CHARACTER_SELECT)
-            currentState = new CharacterSelectState(this);
         else if (state == PLAY)
             currentState = new PlayState(this);
     }
 
-    public void startStory(String gender, String difficulty) {
-        currentState = new StoryState(this, gender, difficulty);
+    public void startNewGameDirectly() {
+        currentState = new StoryState(this);
     }
 
-    public void startPlay(String difficulty) {
-        double mult = 1.0;
-        if ("Normal".equalsIgnoreCase(difficulty))
-            mult = 0.75;
-        else if ("Hard".equalsIgnoreCase(difficulty))
-            mult = 0.5;
-        currentState = new PlayState(this, mult);
+    public void startPlay() {
+        PlayState newPlay = new PlayState(this, 1.0);
+        newPlay.initDefaultNewGame();
+        currentState = newPlay;
     }
 
     public void update() {
@@ -87,6 +81,11 @@ public class GameStateManager {
         currentState = new SaveLoadState(this, SaveLoadState.MODE_LOAD, null);
     }
 
+    public void openLoadMenu(PlayState currentPlay) {
+        currentPlay.recordPlayerActivity();
+        currentState = new SaveLoadState(this, SaveLoadState.MODE_LOAD, currentPlay);
+    }
+
     public void resumePlayState(PlayState playState) {
         playState.resetDialogueIdleTimer();
         currentState = playState;
@@ -96,6 +95,13 @@ public class GameStateManager {
         if (currentState instanceof PlayState) {
             ((PlayState) currentState).recordPlayerActivity();
         }
+    }
+
+    public boolean isEndingActive() {
+        if (currentState instanceof PlayState) {
+            return ((PlayState) currentState).isEndingActive();
+        }
+        return false;
     }
 
     public void loadGameFromSave(data.SaveData data) {

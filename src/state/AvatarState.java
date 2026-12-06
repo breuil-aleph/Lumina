@@ -80,7 +80,7 @@ public class AvatarState extends GameState {
 
     private void initAvatars() {
         avatars.clear();
-        avatars.add(new AvatarItem("lumi", "Lữ Khách Lumi", "Người gieo hạt đầu tiên đặt chân lên Đảo Lửa.", true, "DEFAULT", 1, 0, 0));
+        avatars.add(new AvatarItem("lumi", "Lữ Khách Lumi", "Sivi BK", true, "DEFAULT", 1, 0, 0));
         avatars.add(new AvatarItem("fire_spirit", "Hỏa Linh Viêm Hộ", "Bảo hộ ngọn lửa nguyên sơ bất diệt của Đảo Lửa.", false, "ENERGY", 1, 10.0, 0));
         avatars.add(new AvatarItem("aqua_spirit", "Tinh Linh Nước", "Bảo hộ nguồn sống trong lành của Đảo Nước.", false, "ENERGY", 2, 10.0, 0));
         avatars.add(new AvatarItem("terra_guard", "Hộ Vệ Nham Thạch", "Chiến binh mang sức mạnh vững chãi từ Đảo Đất.", false, "SEEDS", 3, 5.0, 0));
@@ -265,7 +265,7 @@ public class AvatarState extends GameState {
             int condY = artY + artH + 85;
             if (selectedAvatar.unlocked) {
                 g2.setColor(new Color(100, 240, 140));
-                g2.drawString("Trạng thái: Đã có thể sử dụng.", col2Rect.x + 20, condY);
+                g2.drawString("Trạng thái: Có thể sử dụng", col2Rect.x + 20, condY);
             } else {
                 g2.setColor(Color.LIGHT_GRAY);
                 g2.drawString("Điều kiện mở khóa:", col2Rect.x + 20, condY);
@@ -334,7 +334,7 @@ public class AvatarState extends GameState {
 
         g2.setFont(new Font("Arial", Font.BOLD, 12));
         g2.setColor(new Color(255, 215, 80));
-        g2.drawString("Thông báo: " + message, btnBack.x + btnBack.width + 16, btnBack.y + 26);
+        g2.drawString("Hệ thống: " + message, btnBack.x + btnBack.width + 16, btnBack.y + 26);
     }
 
     private void drawPanelBox(Graphics2D g2, Rectangle r) {
@@ -358,7 +358,7 @@ public class AvatarState extends GameState {
             Rectangle rect = new Rectangle(col1Rect.x + 10, currY, itemW, itemH);
             if (rect.contains(x, y)) {
                 selectedAvatar = avatars.get(i);
-                message = "Đã chọn: " + selectedAvatar.name;
+                message = "Đã chọn " + selectedAvatar.name;
                 return;
             }
         }
@@ -367,9 +367,9 @@ public class AvatarState extends GameState {
             syncAvatarState();
             if (selectedAvatar.unlocked) {
                 if (playState.equipAvatar(selectedAvatar.id)) {
-                    message = "Đã trang bị avatar: " + selectedAvatar.name;
+                    message = "Đã trang bị avatar " + selectedAvatar.name;
                 } else {
-                    message = "Không thể trang bị avatar này; đã khôi phục trạng thái mặc định.";
+                    message = "Không thể trang bị!";
                 }
                 return;
             }
@@ -392,7 +392,7 @@ public class AvatarState extends GameState {
             if (canUnlock && playState.unlockAvatar(selectedAvatar.id)) {
                 selectedAvatar.unlocked = true;
                 playState.equipAvatar(selectedAvatar.id);
-                message = "Mở khóa thành công và đã trang bị! Hãy lưu game để ghi ra file.";
+                message = "Mở khóa thành công!";
             }
         }
     }

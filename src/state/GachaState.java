@@ -5,7 +5,7 @@ import java.awt.Graphics2D;
 public class GachaState extends GameState {
     private PlayState playStateRef;
     private GachaSystem gachaSystem;
-
+    
     public GachaState(GameStateManager gsm, PlayState playStateRef) {
         super(gsm);
         this.playStateRef = playStateRef;
@@ -66,5 +66,6 @@ public class GachaState extends GameState {
 
     @Override
     public void mouseMoved(int x, int y) {
+        if (gachaSystem != null) gachaSystem.mouseMoved(x, y);
     }
 }

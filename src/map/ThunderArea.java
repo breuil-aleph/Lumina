@@ -39,7 +39,7 @@ import java.util.Random;
  *   map3_island.png - (tuỳ chọn) ảnh nền cả đảo 2880x1440; nếu có thì thay luôn nền ô tự vẽ.
  *   plant_lv1/2/3.png - cây người chơi trồng (Plant.java nạp), nên vẽ tông tím.
  */
-public class EarthArea extends MapArea {
+public class ThunderArea extends MapArea {
     public static final int ISLAND_ID = 3;
     public static final int SIZE = PlayState.ISLAND_SIZE;
 
@@ -90,7 +90,7 @@ public class EarthArea extends MapArea {
     private final Path2D[] boltBranch = new Path2D[3];
     private final double[][] boltTarget = new double[3][3];  // x, y, loại (1 quả cầu, 2 trời)
 
-    public EarthArea() {
+    public ThunderArea() {
         super(false);
         loadImages();
     }
@@ -118,7 +118,21 @@ public class EarthArea extends MapArea {
         if (layer == 1) return FOOT;
         return PLOT;
     }
+    // Các ô lẻ muốn cấm thêm trong khu vực PLOT (nếu có)
+    private static final int[][] EXTRA_BLOCKED = {
+        {9,1}, {10,1}, {10,2}, {10,3}, {10,5}, {10,6}, {10,10}, {1,10}, {1,9}, {1,8}, {1,1}, {1,2}, {2,1}, {5,5}, {5,6},{6,5}, {6,6}  
+    };
 
+    @Override
+    public boolean isPlantable(int r, int c) {
+        if (r > SIZE - 2 || c > SIZE - 2 || r < 1 || c < 1) return false;
+        for (int[] tile : EXTRA_BLOCKED) {
+            if (tile[0] == r && tile[1] == c) {
+                return false;
+            }
+        }
+        return true;
+    }
     // Toạ độ world của điểm (r, c) có thể là số lẻ - cùng công thức với ImageHelper
     private double isoX(double r, double c) {
         return ImageHelper.getIslandCenterX(ISLAND_ID) + (c - r) * (PlayState.TILE_W / 2.0);
@@ -237,7 +251,6 @@ public class EarthArea extends MapArea {
         }
         stormCharge = orbCharge; stormSec = sec;
 
-        drawStormClouds(g2, cx, cy, sec, flash);
         drawHalo(g2, cx, cy, sec, flash, true);           // nửa sau của vành hào quang
         drawCloudCollar(g2, cx, cy, sec, flash, true);    // mây phía sau đảo
 

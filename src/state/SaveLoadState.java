@@ -121,7 +121,8 @@ public class SaveLoadState extends GameState {
     @Override
     public void mousePressed(int x, int y) {
         if (btnBack.contains(x, y)) {
-            if (mode == MODE_SAVE && playStateRef != null) {
+            if (playStateRef != null) {
+                playStateRef.reopenSettingsModal(); // Mở lại bảng Settings khi quay về
                 gsm.resumePlayState(playStateRef);
             } else {
                 gsm.setState(GameStateManager.MENU);
