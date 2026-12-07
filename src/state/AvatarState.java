@@ -16,7 +16,7 @@ public class AvatarState extends GameState {
 
     private static final int TAB_COLLECTION = 0;
     private static final int TAB_STATS      = 1;
-    private static final double POPUP_BG_SCALE = 1.3;
+    private static final double POPUP_BG_SCALE = 1.15;
 
     private final PlayState playState;
 

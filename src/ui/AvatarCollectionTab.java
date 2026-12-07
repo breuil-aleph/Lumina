@@ -216,9 +216,9 @@ public class AvatarCollectionTab {
             if (isEquipped) {
                 LuminaTheme.drawShadowedText(g, "● Đang trang bị", textX, r.y + 40, new Color(110, 255, 175));
             } else if (av.unlocked) {
-                LuminaTheme.drawShadowedText(g, "✓ Đã mở khóa", textX, r.y + 40, LuminaTheme.TEXT_GOLD);
+                LuminaTheme.drawShadowedText(g, "! Đã mở khóa", textX, r.y + 40, LuminaTheme.TEXT_GOLD);
             } else {
-                LuminaTheme.drawShadowedText(g, "🔒 Chưa mở khóa", textX, r.y + 40, LuminaTheme.TEXT_MUTED);
+                LuminaTheme.drawShadowedText(g, "X Chưa mở khóa", textX, r.y + 40, LuminaTheme.TEXT_MUTED);
             }
         }
     }
