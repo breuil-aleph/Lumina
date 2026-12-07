@@ -77,6 +77,13 @@ public class PlayState extends GameState {
     private BufferedImage[] endingBgImages = new BufferedImage[5];
     private int endingDialogueIndex = 0;
 
+    // --- MÀN HÌNH CHÚC MỪNG PHÁ ĐẢO (GRAND FINALE VICTORY CG) ---
+    private BufferedImage victoryEndingImg;
+    private boolean isVictoryScreenActive = false;
+    private long victoryScreenStartMs = 0;
+    private static final String VICTORY_TITLE = "CỤ BẢO HỘ LUMOS  •  CHÚC MỪNG PHÁ ĐẢO LUMINA!";
+    private static final String VICTORY_TEXT = "Tuyệt vời quá, Lữ Khách huyền thoại! Cả bốn hòn đảo Lửa – Băng – Sấm – Gió đã trọn vẹn thức giấc, cuốn Sách Thánh thất lạc đã trở về và Cây Thần Ánh Sáng nay bừng nở rực rỡ hơn bao giờ hết! Chúc mừng bạn đã hồi sinh Đảo Thần và chính thức PHÁ ĐẢO GAME LUMINA!";
+
     // --- HỆ THỐNG CHUYỂN CẢNH MỞ KHÓA MAP (MAP 1..4) ---
     private BufferedImage[] mapUnlockImages = new BufferedImage[5];
     private boolean[] mapUnlockShown = { true, false, false, false, false };
@@ -196,6 +203,7 @@ public class PlayState extends GameState {
         this.energies = new double[]{ 0, 0, 0, 0, 0 }; // Đầu game: 0 NL
         this.hasMagicBook = false;
         this.isEndingCompleted = false;
+        this.isVictoryScreenActive = false;
         this.mapUnlockShown = new boolean[]{ true, false, false, false, false };
         this.activeUnlockCutsceneId = -1;
     }
@@ -259,6 +267,7 @@ public class PlayState extends GameState {
         for (int i = 1; i <= 4; i++) {
             mapUnlockImages[i] = ImageHelper.getOrLoadImage("res/story/unlock_map" + i + ".jpg");
         }
+        victoryEndingImg = ImageHelper.getOrLoadImage("res/story/ending_victory.jpg");
         iconPlantImg = ImageHelper.getOrLoadImage("res/ui/btnPlant.png");
         iconUpgradeImg = ImageHelper.getOrLoadImage("res/ui/btnUpgrade.png");
         iconDigImg = ImageHelper.getOrLoadImage("res/ui/btnDig.png");
@@ -351,7 +360,9 @@ public class PlayState extends GameState {
 
         g2.setTransform(originalTransform);
 
-        if (activeUnlockCutsceneId >= 1 && activeUnlockCutsceneId <= 4) {
+        if (isVictoryScreenActive) {
+            drawVictoryEndingOverlay(g2);
+        } else if (activeUnlockCutsceneId >= 1 && activeUnlockCutsceneId <= 4) {
             drawMapUnlockOverlay(g2, activeUnlockCutsceneId);
         } else if (isEndingActive) {
             drawEndingStoryOverlay(g2);
@@ -963,6 +974,13 @@ public class PlayState extends GameState {
     public void mousePressed(int x, int y) {
         recordPlayerActivity();
 
+        if (isVictoryScreenActive) {
+            if (System.currentTimeMillis() - victoryScreenStartMs >= 300) {
+                isVictoryScreenActive = false;
+            }
+            return;
+        }
+
         if (activeUnlockCutsceneId != -1) {
             // Chặn click nhầm trong 250ms đầu khi vừa đóng Gacha / Story
             if (System.currentTimeMillis() - unlockCutsceneStartMs >= 250) {
@@ -990,6 +1008,8 @@ public class PlayState extends GameState {
                 isEndingCompleted = true;
                 endingStage = 4;
                 endingDialogueIndex = 0;
+                isVictoryScreenActive = true;
+                victoryScreenStartMs = System.currentTimeMillis();
             }
             return;
         }
@@ -1340,7 +1360,133 @@ public class PlayState extends GameState {
             playHUD.updateMousePos(x, y);
         }
 
-        avatarHovered = activeUnlockCutsceneId == -1 && !isEndingActive && !isSettingsModalOpen && avatarFrameBounds.contains(x, y);
+        avatarHovered = !isVictoryScreenActive && activeUnlockCutsceneId == -1 && !isEndingActive && !isSettingsModalOpen && avatarFrameBounds.contains(x, y);
+    }
+
+    private void drawVictoryEndingOverlay(Graphics2D g2) {
+        int w = GamePanel.WIDTH;
+        int h = GamePanel.HEIGHT;
+
+        java.awt.Composite oldComp = g2.getComposite();
+        java.awt.Stroke oldStroke = g2.getStroke();
+        java.awt.Paint oldPaint = g2.getPaint();
+
+        long elapsed = System.currentTimeMillis() - victoryScreenStartMs;
+        float fadeAlpha = (float) Math.min(1.0, elapsed / 500.0);
+
+        g2.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+        g2.setRenderingHint(java.awt.RenderingHints.KEY_TEXT_ANTIALIASING, java.awt.RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        g2.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        g2.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, fadeAlpha));
+
+        Color primary = new Color(255, 222, 110);
+        Color secondary = new Color(255, 160, 45);
+
+        g2.setColor(new Color(12, 14, 28));
+        g2.fillRect(0, 0, w, h);
+
+        if (victoryEndingImg != null) {
+            int drawW = w;
+            int drawH = (int) Math.round(drawW * (double) victoryEndingImg.getHeight() / victoryEndingImg.getWidth());
+            g2.drawImage(victoryEndingImg, 0, 0, drawW, drawH, null);
+
+            g2.setPaint(new java.awt.GradientPaint(
+                0, Math.max(0, drawH - 115), new Color(12, 14, 28, 0),
+                0, drawH, new Color(12, 14, 28, 255)
+            ));
+            g2.fillRect(0, Math.max(0, drawH - 115), w, 125);
+        }
+
+        // Khung viền hoàng kim phát sáng + sao 4 cánh 4 góc
+        int m = 10;
+        g2.setColor(new Color(secondary.getRed(), secondary.getGreen(), secondary.getBlue(), 95));
+        g2.setStroke(new java.awt.BasicStroke(5.5f));
+        g2.drawRoundRect(m, m, w - m * 2, h - m * 2, 18, 18);
+
+        g2.setColor(new Color(primary.getRed(), primary.getGreen(), primary.getBlue(), 225));
+        g2.setStroke(new java.awt.BasicStroke(2.2f));
+        g2.drawRoundRect(m, m, w - m * 2, h - m * 2, 18, 18);
+
+        g2.setColor(new Color(primary.getRed(), primary.getGreen(), primary.getBlue(), 90));
+        g2.setStroke(new java.awt.BasicStroke(1f));
+        g2.drawRoundRect(m + 5, m + 5, w - (m + 5) * 2, h - (m + 5) * 2, 14, 14);
+
+        drawUnlockStar(g2, 22, 22, 7.5, 2.6, primary);
+        drawUnlockStar(g2, w - 22, 22, 7.5, 2.6, primary);
+        drawUnlockStar(g2, 22, h - 22, 7.5, 2.6, primary);
+        drawUnlockStar(g2, w - 22, h - 22, 7.5, 2.6, primary);
+
+        // Hộp thoại chúc mừng phá đảo
+        int boxX = 30, boxY = 416, boxW = 740, boxH = 158;
+        g2.setColor(new Color(secondary.getRed(), secondary.getGreen(), secondary.getBlue(), 70));
+        g2.setStroke(new java.awt.BasicStroke(4.5f));
+        g2.drawRoundRect(boxX - 2, boxY - 2, boxW + 4, boxH + 4, 20, 20);
+
+        g2.setPaint(new java.awt.GradientPaint(
+            0, boxY, new Color(24, 26, 46, 238),
+            0, boxY + boxH, new Color(10, 12, 24, 248)
+        ));
+        g2.fillRoundRect(boxX, boxY, boxW, boxH, 18, 18);
+
+        g2.setColor(new Color(primary.getRed(), primary.getGreen(), primary.getBlue(), 240));
+        g2.setStroke(new java.awt.BasicStroke(2.4f));
+        g2.drawRoundRect(boxX, boxY, boxW, boxH, 18, 18);
+
+        g2.setColor(new Color(primary.getRed(), primary.getGreen(), primary.getBlue(), 75));
+        g2.setStroke(new java.awt.BasicStroke(1f));
+        g2.drawRoundRect(boxX + 5, boxY + 5, boxW - 10, boxH - 10, 14, 14);
+
+        // Thẻ tiêu đề hoàng kim
+        g2.setFont(new Font("SansSerif", Font.BOLD, 14));
+        FontMetrics titleFm = g2.getFontMetrics();
+        int plateW = titleFm.stringWidth(VICTORY_TITLE) + 52;
+        int plateH = 34;
+        int plateX = boxX + 20;
+        int plateY = boxY - 17;
+
+        g2.setPaint(new java.awt.GradientPaint(
+            plateX, plateY, new Color(46, 42, 74, 250),
+            plateX, plateY + plateH, new Color(26, 26, 48, 252)
+        ));
+        g2.fillRoundRect(plateX, plateY, plateW, plateH, 12, 12);
+        g2.setColor(primary);
+        g2.setStroke(new java.awt.BasicStroke(2f));
+        g2.drawRoundRect(plateX, plateY, plateW, plateH, 12, 12);
+
+        drawUnlockStar(g2, plateX + 18, plateY + plateH / 2, 6.2, 2.2, primary);
+        g2.setColor(new Color(255, 242, 180));
+        g2.drawString(VICTORY_TITLE, plateX + 32, plateY + 22);
+
+        // Nội dung chúc mừng tự động xuống dòng
+        g2.setFont(new Font("SansSerif", Font.PLAIN, 15));
+        g2.setColor(new Color(250, 250, 255));
+        FontMetrics fm = g2.getFontMetrics();
+        String[] words = VICTORY_TEXT.split(" ");
+        StringBuilder line = new StringBuilder();
+        int drawY = boxY + 44;
+        int maxW = boxW - 50;
+        for (String word : words) {
+            String test = line.length() == 0 ? word : line + " " + word;
+            if (fm.stringWidth(test) > maxW && line.length() > 0) {
+                g2.drawString(line.toString(), boxX + 25, drawY);
+                drawY += 23;
+                line = new StringBuilder(word);
+            } else {
+                line = new StringBuilder(test);
+            }
+        }
+        if (line.length() > 0) {
+            g2.drawString(line.toString(), boxX + 25, drawY);
+        }
+
+        g2.setFont(new Font("SansSerif", Font.ITALIC, 12));
+        g2.setColor(new Color(255, 228, 138, 225));
+        String hint = "Click chuột để quay lại khu vườn đã hồi sinh  >>";
+        g2.drawString(hint, boxX + boxW - g2.getFontMetrics().stringWidth(hint) - 22, boxY + boxH - 13);
+
+        g2.setPaint(oldPaint);
+        g2.setStroke(oldStroke);
+        g2.setComposite(oldComp);
     }
 
     private void focusCameraOnIsland(int islandId) {
