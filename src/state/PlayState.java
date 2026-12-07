@@ -77,6 +77,52 @@ public class PlayState extends GameState {
     private BufferedImage[] endingBgImages = new BufferedImage[5];
     private int endingDialogueIndex = 0;
 
+    // --- HỆ THỐNG CHUYỂN CẢNH MỞ KHÓA MAP (MAP 1..4) ---
+    private BufferedImage[] mapUnlockImages = new BufferedImage[5];
+    private boolean[] mapUnlockShown = { true, false, false, false, false };
+    private int activeUnlockCutsceneId = -1;
+    private long unlockCutsceneStartMs = 0;
+
+    private static final String[] MAP_UNLOCK_TITLES = {
+        "",
+        "HỎA TINH ĐẢO  •  Ngọn Lửa Khởi Nguyên",
+        "BĂNG TUYẾT ĐẢO  •  Cực Quang Thức Giấc",
+        "LÔI ĐÌNH ĐẢO  •  Nhịp Đập Sấm Rền",
+        "PHONG VÂN ĐẢO  •  Khúc Ca Gió Ngàn"
+    };
+
+    private static final String[] MAP_UNLOCK_DIALOGUES = {
+        "",
+        "Giữa màn sương lạnh lẽo của đại phong ấn, trái tim dung nham nơi Hỏa Tinh Đảo vẫn kiêu hãnh rực cháy! Hãy gieo mầm trên thềm đá đỏ — để từng đốm lửa sinh mệnh thắp lại nhịp thở đầu tiên cho Cây Thần!",
+        "Làn sương ngủ đông ngàn năm vỡ tan dưới dải cực quang xanh biếc! Băng Tuyết Đảo cựa mình tỉnh giấc — nơi những tháp pha lê ngân vang khúc hát tinh khôi, kết tinh dòng linh lực mát lành truyền về Đảo Thần!",
+        "Một tia chớp tím xé toạc bầu trời tĩnh mịch, đánh thức viên Lôi Cầu cổ xưa đang say ngủ! Giữa tiếng sấm vang vọng vách đá thạch anh, luồng sinh khí mãnh liệt như mạch điện sống đang cuộn trào trở lại!",
+        "Ngọn gió ngọc lục bảo cuốn phăng bức màn phong ấn cuối cùng, trả lại bầu trời nắng ấm cho Phong Vân Đảo! Bốn nguồn linh khí đất trời nay đã hội tụ — thời khắc tìm Sách Thánh hồi sinh Cây Thần đã điểm!"
+    };
+
+    private static final Color[] MAP_UNLOCK_PRIMARY = {
+        Color.WHITE,
+        new Color(255, 185, 75),
+        new Color(125, 235, 255),
+        new Color(215, 155, 255),
+        new Color(120, 250, 210)
+    };
+
+    private static final Color[] MAP_UNLOCK_SECONDARY = {
+        Color.GRAY,
+        new Color(255, 90, 30),
+        new Color(50, 165, 255),
+        new Color(155, 70, 255),
+        new Color(45, 200, 165)
+    };
+
+    private static final Color[] MAP_UNLOCK_TINT = {
+        new Color(18, 22, 34),
+        new Color(32, 16, 14),
+        new Color(12, 24, 42),
+        new Color(24, 14, 40),
+        new Color(12, 30, 28)
+    };
+
     private final String[][] endingDialogues = {
         { "Sách Phép Cổ", "Trang sách cổ phát sáng rực rỡ! Phong ấn ngàn năm bao phủ Đền Trung Tâm đang bắt đầu rung chuyển..." },
         { "Sách Phép Cổ", "Dòng chảy năng lượng từ Đảo Lửa và Đảo Nước đang hội tụ về trung tâm khu vườn!" },
@@ -150,6 +196,8 @@ public class PlayState extends GameState {
         this.energies = new double[]{ 0, 0, 0, 0, 0 }; // Đầu game: 0 NL
         this.hasMagicBook = false;
         this.isEndingCompleted = false;
+        this.mapUnlockShown = new boolean[]{ true, false, false, false, false };
+        this.activeUnlockCutsceneId = -1;
     }
 
     @Override
@@ -207,6 +255,9 @@ public class PlayState extends GameState {
         bgImage = ImageHelper.loadImage("res/general/background.png");
         for (int i = 0; i < 5; i++) {
             endingBgImages[i] = ImageHelper.getOrLoadImage("res/ending/end" + (i + 1) + ".png");
+        }
+        for (int i = 1; i <= 4; i++) {
+            mapUnlockImages[i] = ImageHelper.getOrLoadImage("res/story/unlock_map" + i + ".jpg");
         }
         iconPlantImg = ImageHelper.getOrLoadImage("res/ui/btnPlant.png");
         iconUpgradeImg = ImageHelper.getOrLoadImage("res/ui/btnUpgrade.png");
@@ -273,6 +324,20 @@ public class PlayState extends GameState {
         if (!isReadingBook && avatarDialogueBubble != null) {
             avatarDialogueBubble.update(now, getActiveAvatarId());
         }
+
+        // Tự động phát ảnh chuyển cảnh khi vào Map 1 lần đầu hoặc vừa mở khóa Map 2, 3, 4
+        if (activeUnlockCutsceneId == -1 && !isEndingActive) {
+            for (int isl = 1; isl <= 4; isl++) {
+                if (mapUnlocked[isl] && !mapUnlockShown[isl]) {
+                    mapUnlockShown[isl] = true;
+                    activeUnlockCutsceneId = isl;
+                    unlockCutsceneStartMs = now;
+                    selectedIsland = -1;
+                    focusCameraOnIsland(isl);
+                    break;
+                }
+            }
+        }
     }
 
     @Override
@@ -286,7 +351,9 @@ public class PlayState extends GameState {
 
         g2.setTransform(originalTransform);
 
-        if (isEndingActive) {
+        if (activeUnlockCutsceneId >= 1 && activeUnlockCutsceneId <= 4) {
+            drawMapUnlockOverlay(g2, activeUnlockCutsceneId);
+        } else if (isEndingActive) {
             drawEndingStoryOverlay(g2);
         } else {
             if (!isSettingsModalOpen) {
@@ -896,6 +963,14 @@ public class PlayState extends GameState {
     public void mousePressed(int x, int y) {
         recordPlayerActivity();
 
+        if (activeUnlockCutsceneId != -1) {
+            // Chặn click nhầm trong 250ms đầu khi vừa đóng Gacha / Story
+            if (System.currentTimeMillis() - unlockCutsceneStartMs >= 250) {
+                activeUnlockCutsceneId = -1;
+            }
+            return;
+        }
+
         if (isEndingActive) {
             if (x >= 690 && x <= 780 && y >= 18 && y <= 54) {
                 isEndingActive = false;
@@ -1168,6 +1243,10 @@ public class PlayState extends GameState {
             System.arraycopy(d.energies, 0, this.energies, 0, 5);
         if (d.mapUnlocked != null && d.mapUnlocked.length >= 5)
             System.arraycopy(d.mapUnlocked, 0, this.mapUnlocked, 0, 5);
+        for (int i = 1; i <= 4; i++) {
+            this.mapUnlockShown[i] = this.mapUnlocked[i];
+        }
+        this.activeUnlockCutsceneId = -1;
         this.hasMagicBook = d.hasMagicBook;
 
         this.activeAvatarId = d.activeAvatarId;
@@ -1261,7 +1340,182 @@ public class PlayState extends GameState {
             playHUD.updateMousePos(x, y);
         }
 
-        avatarHovered = !isEndingActive && !isSettingsModalOpen && avatarFrameBounds.contains(x, y);
+        avatarHovered = activeUnlockCutsceneId == -1 && !isEndingActive && !isSettingsModalOpen && avatarFrameBounds.contains(x, y);
+    }
+
+    private void focusCameraOnIsland(int islandId) {
+        GamePanel gp = gsm.getGamePanel();
+        int cx = ImageHelper.getIslandCenterX(islandId);
+        int cy = ImageHelper.getIslandCenterY(islandId);
+        gp.cameraX = (GamePanel.WIDTH / (2.0 * gp.zoom)) - cx;
+        gp.cameraY = (GamePanel.HEIGHT / (2.0 * gp.zoom)) - cy;
+        gp.clampCamera();
+    }
+
+    private void drawMapUnlockOverlay(Graphics2D g2, int islandId) {
+        int w = GamePanel.WIDTH;
+        int h = GamePanel.HEIGHT;
+
+        java.awt.Composite oldComp = g2.getComposite();
+        java.awt.Stroke oldStroke = g2.getStroke();
+        java.awt.Paint oldPaint = g2.getPaint();
+
+        long elapsed = System.currentTimeMillis() - unlockCutsceneStartMs;
+        float fadeAlpha = (float) Math.min(1.0, elapsed / 450.0);
+
+        g2.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+        g2.setRenderingHint(java.awt.RenderingHints.KEY_TEXT_ANTIALIASING, java.awt.RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        g2.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+
+        g2.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, fadeAlpha));
+
+        Color primary = MAP_UNLOCK_PRIMARY[islandId];
+        Color secondary = MAP_UNLOCK_SECONDARY[islandId];
+        Color tint = MAP_UNLOCK_TINT[islandId];
+
+        // 1. Nền tối nguyên tố
+        g2.setColor(new Color(tint.getRed() / 2, tint.getGreen() / 2, tint.getBlue() / 2));
+        g2.fillRect(0, 0, w, h);
+
+        // 2. Ảnh chuyển cảnh 16:9 (800x450) sắc nét không bị méo tỉ lệ
+        BufferedImage img = mapUnlockImages[islandId];
+        if (img != null) {
+            int drawW = w;
+            int drawH = (int) Math.round(drawW * (double) img.getHeight() / img.getWidth());
+            g2.drawImage(img, 0, 0, drawW, drawH, null);
+
+            java.awt.GradientPaint fade = new java.awt.GradientPaint(
+                0, Math.max(0, drawH - 115), new Color(tint.getRed() / 2, tint.getGreen() / 2, tint.getBlue() / 2, 0),
+                0, drawH, new Color(tint.getRed() / 2, tint.getGreen() / 2, tint.getBlue() / 2, 255)
+            );
+            g2.setPaint(fade);
+            g2.fillRect(0, Math.max(0, drawH - 115), w, 125);
+        }
+
+        // 3. Khung viền kép phát sáng toàn màn hình + sao 4 cánh ở 4 góc
+        int m = 10;
+        g2.setColor(new Color(secondary.getRed(), secondary.getGreen(), secondary.getBlue(), 85));
+        g2.setStroke(new java.awt.BasicStroke(5f));
+        g2.drawRoundRect(m, m, w - m * 2, h - m * 2, 18, 18);
+
+        g2.setColor(new Color(primary.getRed(), primary.getGreen(), primary.getBlue(), 210));
+        g2.setStroke(new java.awt.BasicStroke(2f));
+        g2.drawRoundRect(m, m, w - m * 2, h - m * 2, 18, 18);
+
+        g2.setColor(new Color(primary.getRed(), primary.getGreen(), primary.getBlue(), 80));
+        g2.setStroke(new java.awt.BasicStroke(1f));
+        g2.drawRoundRect(m + 5, m + 5, w - (m + 5) * 2, h - (m + 5) * 2, 14, 14);
+
+        drawUnlockStar(g2, 22, 22, 7, 2.5, primary);
+        drawUnlockStar(g2, w - 22, 22, 7, 2.5, primary);
+        drawUnlockStar(g2, 22, h - 22, 7, 2.5, primary);
+        drawUnlockStar(g2, w - 22, h - 22, 7, 2.5, primary);
+
+        // 4. Hộp thoại mở khóa nguyên tố
+        int boxX = 34, boxY = 420, boxW = 732, boxH = 152;
+        g2.setColor(new Color(secondary.getRed(), secondary.getGreen(), secondary.getBlue(), 65));
+        g2.setStroke(new java.awt.BasicStroke(4f));
+        g2.drawRoundRect(boxX - 2, boxY - 2, boxW + 4, boxH + 4, 20, 20);
+
+        g2.setPaint(new java.awt.GradientPaint(
+            0, boxY, new Color(tint.getRed(), tint.getGreen(), tint.getBlue(), 236),
+            0, boxY + boxH, new Color(8, 10, 18, 246)
+        ));
+        g2.fillRoundRect(boxX, boxY, boxW, boxH, 18, 18);
+
+        g2.setColor(new Color(primary.getRed(), primary.getGreen(), primary.getBlue(), 235));
+        g2.setStroke(new java.awt.BasicStroke(2.2f));
+        g2.drawRoundRect(boxX, boxY, boxW, boxH, 18, 18);
+
+        g2.setColor(new Color(primary.getRed(), primary.getGreen(), primary.getBlue(), 70));
+        g2.setStroke(new java.awt.BasicStroke(1f));
+        g2.drawRoundRect(boxX + 5, boxY + 5, boxW - 10, boxH - 10, 14, 14);
+
+        // 5. Thẻ tiêu đề đảo
+        String title = MAP_UNLOCK_TITLES[islandId];
+        g2.setFont(new Font("SansSerif", Font.BOLD, 15));
+        FontMetrics titleFm = g2.getFontMetrics();
+        int plateW = titleFm.stringWidth(title) + 52;
+        int plateH = 34;
+        int plateX = boxX + 20;
+        int plateY = boxY - 17;
+
+        g2.setColor(new Color(
+            Math.min(255, tint.getRed() + 18),
+            Math.min(255, tint.getGreen() + 18),
+            Math.min(255, tint.getBlue() + 24),
+            248
+        ));
+        g2.fillRoundRect(plateX, plateY, plateW, plateH, 12, 12);
+        g2.setColor(primary);
+        g2.setStroke(new java.awt.BasicStroke(1.8f));
+        g2.drawRoundRect(plateX, plateY, plateW, plateH, 12, 12);
+
+        drawUnlockStar(g2, plateX + 18, plateY + plateH / 2, 6, 2.2, primary);
+        g2.setColor(new Color(
+            Math.min(255, primary.getRed() + 45),
+            Math.min(255, primary.getGreen() + 45),
+            Math.min(255, primary.getBlue() + 45)
+        ));
+        g2.drawString(title, plateX + 32, plateY + 22);
+
+        // 6. Nội dung lời thoại tự động xuống dòng
+        g2.setFont(new Font("SansSerif", Font.PLAIN, 15));
+        g2.setColor(new Color(244, 248, 255));
+        FontMetrics fm = g2.getFontMetrics();
+        String[] words = MAP_UNLOCK_DIALOGUES[islandId].split(" ");
+        StringBuilder line = new StringBuilder();
+        int drawY = boxY + 45;
+        int maxW = boxW - 52;
+        for (String word : words) {
+            String test = line.length() == 0 ? word : line + " " + word;
+            if (fm.stringWidth(test) > maxW && line.length() > 0) {
+                g2.drawString(line.toString(), boxX + 26, drawY);
+                drawY += 24;
+                line = new StringBuilder(word);
+            } else {
+                line = new StringBuilder(test);
+            }
+        }
+        if (line.length() > 0) {
+            g2.drawString(line.toString(), boxX + 26, drawY);
+        }
+
+        // 7. Gợi ý click bước vào khu vườn
+        g2.setFont(new Font("SansSerif", Font.ITALIC, 12));
+        g2.setColor(new Color(
+            Math.min(255, primary.getRed() + 35),
+            Math.min(255, primary.getGreen() + 35),
+            Math.min(255, primary.getBlue() + 35),
+            215
+        ));
+        String hint = "Nhấn chuột để bước vào khu vườn  >>";
+        g2.drawString(hint, boxX + boxW - g2.getFontMetrics().stringWidth(hint) - 22, boxY + boxH - 14);
+
+        g2.setPaint(oldPaint);
+        g2.setStroke(oldStroke);
+        g2.setComposite(oldComp);
+    }
+
+    private void drawUnlockStar(Graphics2D g2, int cx, int cy, double outerR, double innerR, Color c) {
+        java.awt.geom.Path2D.Double star = new java.awt.geom.Path2D.Double();
+        for (int i = 0; i < 8; i++) {
+            double ang = i * Math.PI / 4.0 - Math.PI / 2.0;
+            double r = (i % 2 == 0) ? outerR : innerR;
+            double px = cx + Math.cos(ang) * r;
+            double py = cy + Math.sin(ang) * r;
+            if (i == 0) star.moveTo(px, py);
+            else star.lineTo(px, py);
+        }
+        star.closePath();
+        g2.setColor(new Color(c.getRed(), c.getGreen(), c.getBlue(), 85));
+        g2.fillOval((int)(cx - outerR * 1.3), (int)(cy - outerR * 1.3), (int)(outerR * 2.6), (int)(outerR * 2.6));
+        g2.setColor(new Color(
+            Math.min(255, c.getRed() + 65),
+            Math.min(255, c.getGreen() + 65),
+            Math.min(255, c.getBlue() + 65)
+        ));
+        g2.fill(star);
     }
 
     public boolean isEndingActive() {

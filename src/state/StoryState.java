@@ -34,27 +34,27 @@ public class StoryState extends GameState {
         dialogues = new String[][] {
             {
                 "Lời dẫn",
-                "Từ xa xưa, Đảo Thần nằm ở trung tâm được nuôi dưỡng bởi Cây Thần Ánh Sáng rực rỡ và nguồn sinh khí từ 4 hòn đảo bí ẩn xung quanh..."
+                "Từ thuở xa xưa, Đảo Thần ở trung tâm Lumina luôn bừng sáng nhờ Cây Thần vĩ đại, được tiếp truyền sinh khí từ bốn hòn đảo cổ xưa xung quanh..."
             },
             {
                 "Lời dẫn",
-                "Cho đến một ngày, Cụ Bảo Hộ lỡ tay bấm nhầm nút 'Ngủ Đông'! 3 hòn đảo lập tức chìm vào làn sương phong ấn, còn Cây Thần ở Đảo Thần vì thiếu năng lượng mà héo úa..."
+                "Cho đến một ngày, biến cố ập tới: Cụ Bảo Hộ Lumos lỡ tay kích hoạt nhầm ấn chú 'Ngủ Đông'! Ba hòn đảo lập tức chìm vào sương mù phong ấn, khiến Cây Thần cạn kiệt linh lực mà khô héo..."
             },
             {
                 "Cụ Bảo Hộ Lumos",
-                "Chào người được chọn dũng cảm! Ánh sáng định mệnh đã triệu hồi bạn đến đây để gánh vác sứ mệnh giải cứu Đảo Thần Lumina!"
+                "Chào mừng Lữ Khách được chọn! Ánh sao định mệnh đã dẫn lối bạn vượt qua màn sương để đến cứu giúp Đảo Thần Lumina!"
             },
             {
                 "Cụ Bảo Hộ Lumos",
-                "À thì... nói ngắn gọn là ta lỡ quên mật khẩu mở khóa rồi! Muốn nạp lại sinh khí cho Cây Thần, bạn phải trồng cây để mở khóa toàn bộ cả 4 hòn đảo..."
+                "Khụ... thú thật là ta trót quên béng thần chú giải ấn mất rồi! Để tiếp lại linh khí cho Cây Thần, trước hết bạn hãy gieo trồng và đánh thức trọn vẹn cả bốn hòn đảo..."
             },
             {
                 "Cụ Bảo Hộ Lumos",
-                "...và đừng quên: sau khi nạp đủ năng lượng 4 đảo, ta vẫn cần thêm 'Giọt Sương Thánh Tinh Tú' — thứ nước thánh kết tinh từ tinh hoa khu vườn mới tưới hồi sinh được Cây Thần đang héo kia!"
+                "...nhưng chỉ linh khí thôi thì chưa đủ! Bạn còn phải tìm lại cuốn 'Sách Thánh' thất lạc — cổ thư duy nhất lưu giữ mật chú tối thượng để hồi sinh Cây Thần và Đảo Thần!"
             },
             {
-                "Lời dẫn",
-                "Hiện chỉ còn khu vườn đầu tiên là còn sáng đèn. Bạn nhận được 5 Hạt Giống Lửa khởi đầu (kèm bản hợp đồng làm vườn không lương). Hành trình Nông Dân Cứu Thế bắt đầu!"
+                "Cụ Bảo Hộ Lumos",
+                "May sao khu vườn đầu tiên vẫn còn giữ được chút sinh khí. Hãy nhận lấy 5 Hạt Giống khởi đầu này nhé — hành trình khôi phục Lumina trông cậy cả vào bạn!"
             }
         };
 
