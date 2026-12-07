@@ -1,413 +1,243 @@
 package state;
 
 import core.GamePanel;
-import data.PlayerStats;
+import ui.AvatarCollectionTab;
+import ui.LuminaTheme;
+import ui.PlayerStatsTab;
 
-import java.awt.image.BufferedImage;
 import java.awt.Color;
-import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
-import java.util.ArrayList;
-import java.util.List;
-import javax.imageio.ImageIO;
-import java.io.File;
-import java.io.IOException;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
 
 public class AvatarState extends GameState {
 
-    private PlayState playState;
+    private static final int TAB_COLLECTION = 0;
+    private static final int TAB_STATS      = 1;
 
-    public static class AvatarItem {
-        public String id;
-        public String name;
-        public String description;
-        public boolean unlocked;
-        public String unlockType; // "DEFAULT", "ENERGY", "SEEDS", "STATS"
-        public int elementId; // 1: Lửa, 2: Nước, 3: Đất, 4: Gió
-        public double costValue;
-        public int reqStatValue;
+    private final PlayState playState;
 
-        public AvatarItem(String id, String name, String description, boolean unlocked,
-                String unlockType, int elementId, double costValue, int reqStatValue) {
-            this.id = id;
-            this.name = name;
-            this.description = description;
-            this.unlocked = unlocked;
-            this.unlockType = unlockType;
-            this.elementId = elementId;
-            this.costValue = costValue;
-            this.reqStatValue = reqStatValue;
-        }
-    }
-
-    private List<AvatarItem> avatars = new ArrayList<>();
-    private AvatarItem selectedAvatar;
-
-    private Rectangle col1Rect, col2Rect, col3Rect;
+    // Khung Popup trung tâm 680x510 trên màn hình 800x600
+    private Rectangle popupBounds;
+    private Rectangle tabCollectionBounds;
+    private Rectangle tabStatsBounds;
+    private Rectangle contentBounds;
     private Rectangle btnBack;
-    private Rectangle btnAction;
 
-    private String message = "Chọn một nhân vật để xem chi tiết hoặc trang bị.";
-    private int hoveredIndex = -1;
-    private long animStartTime;
+    private AvatarCollectionTab collectionTab;
+    private PlayerStatsTab statsTab;
 
-    private BufferedImage[] avatarImages = new BufferedImage[6];
-    private BufferedImage[] avatarChibiImages = new BufferedImage[6];
+    // 4 slot asset PNG ngoài khung (nullable - fallback Graphics2D)
+    private BufferedImage popupBgImg;
+    private BufferedImage tabActiveImg;
+    private BufferedImage tabInactiveImg;
+    private BufferedImage btnBackImg;
+
+    private int activeTab = TAB_COLLECTION;
+    private int hoveredTab = -1;
+    private boolean backHovered = false;
+    private String systemMessage = "Chọn nhân vật để xem chi tiết hoặc trang bị.";
 
     public AvatarState(GameStateManager gsm, PlayState playState) {
         super(gsm);
         this.playState = playState;
         init();
-        initAvatars();
     }
 
     @Override
     public void init() {
-        int topY = 65;
-        int colH = 460;
+        int popupW = 680;
+        int popupH = 510;
+        int popupX = (GamePanel.WIDTH - popupW) / 2;   // 60
+        int popupY = (GamePanel.HEIGHT - popupH) / 2; // 45
+        popupBounds = new Rectangle(popupX, popupY, popupW, popupH);
 
-        col1Rect = new Rectangle(20, topY, 225, colH);
-        col2Rect = new Rectangle(255, topY, 290, colH);
-        col3Rect = new Rectangle(555, topY, 225, colH);
-        btnBack = new Rectangle(20, 540, 110, 42);
-        btnAction = new Rectangle(col2Rect.x + 35, col2Rect.y + colH - 55, 220, 42);
+        int padX = 16;
+        int innerW = popupW - padX * 2; // 648
 
-        loadAvatarAssets();
-        loadChibiAvatarAssets();
-    }
+        // Thanh 2 Tab trên cùng
+        int tabY = popupY + 16;
+        int tabH = 38;
+        int tabGap = 12;
+        int tabW = (innerW - tabGap) / 2; // 318
+        tabCollectionBounds = new Rectangle(popupX + padX, tabY, tabW, tabH);
+        tabStatsBounds = new Rectangle(popupX + padX + tabW + tabGap, tabY, tabW, tabH);
 
-    private void initAvatars() {
-        avatars.clear();
-        avatars.add(new AvatarItem("lumi", "Lữ Khách Lumi", "Sivi BK", true, "DEFAULT", 1, 0, 0));
-        avatars.add(new AvatarItem("fire_spirit", "Hỏa Linh Viêm Hộ", "Bảo hộ ngọn lửa nguyên sơ bất diệt của Đảo Lửa.", false, "ENERGY", 1, 10.0, 0));
-        avatars.add(new AvatarItem("aqua_spirit", "Tinh Linh Nước", "Bảo hộ nguồn sống trong lành của Đảo Nước.", false, "ENERGY", 2, 10.0, 0));
-        avatars.add(new AvatarItem("terra_guard", "Hộ Vệ Nham Thạch", "Chiến binh mang sức mạnh vững chãi từ Đảo Đất.", false, "SEEDS", 3, 5.0, 0));
-        avatars.add(new AvatarItem("zephyr", "Zephyr Phong Kỵ", "Kỵ sĩ làm chủ luồng gió tự do trên tầng không.", false, "ENERGY", 4, 15.0, 0));
-        avatars.add(new AvatarItem("sage_ancient", "Hiền Giả Cổ Đạo", "Bậc thầy nắm giữ tri thức phong ấn Đền Trung Tâm.", false, "STATS", 0, 0, 10));
-        syncAvatarState();
-        selectedAvatar = avatars.get(0);
-        for (AvatarItem av : avatars) {
-            if (av.id.equals(playState.getActiveAvatarId())) { selectedAvatar = av; break; }
-        }
-    }
+        // Footer nút QUAY LẠI & dòng trạng thái
+        int footerH = 38;
+        int footerY = popupY + popupH - footerH - 14;
+        btnBack = new Rectangle(popupX + padX, footerY, 120, footerH);
 
-    private void syncAvatarState() {
-        if (playState == null) return;
-        for (AvatarItem av : avatars) av.unlocked = playState.isAvatarUnlocked(av.id);
-    }
+        // Vùng nội dung chính ở giữa
+        int contentY = tabY + tabH + 10;
+        int contentH = footerY - contentY - 10;
+        contentBounds = new Rectangle(popupX + padX, contentY, innerW, contentH);
 
-    private void loadAvatarAssets() {
-        animStartTime = System.currentTimeMillis();
-        String[] ids = { "lumi", "fire_spirit", "aqua_spirit", "terra_guard", "zephyr", "sage_ancient" };
-        for (int i = 0; i < ids.length; i++) {
-            try {
-                String path = "res/avt/" + ids[i] + ".png";
-                BufferedImage img = ImageIO.read(new File(path));
-                avatarImages[i] = img;
-                if (img == null) System.err.println("Missing/invalid avatar artwork: " + path + " (fallback enabled)");
-            } catch (IOException | SecurityException e) {
-                avatarImages[i] = null;
-                System.err.println("Cannot load avatar artwork for " + ids[i] + " (fallback enabled): " + e.getMessage());
-            }
-        }
-    }
+        // Tải các slot asset PNG tùy chọn
+        popupBgImg = LuminaTheme.loadOptionalAsset("res/ui/avatar_menu/popup_bg.png");
+        tabActiveImg = LuminaTheme.loadOptionalAsset("res/ui/avatar_menu/tab_active.png");
+        tabInactiveImg = LuminaTheme.loadOptionalAsset("res/ui/avatar_menu/tab_inactive.png");
+        btnBackImg = LuminaTheme.loadOptionalAsset("res/ui/avatar_menu/btn_back.png");
 
-    private void loadChibiAvatarAssets() {
-        String[] ids = { "lumi", "fire_spirit", "aqua_spirit", "terra_guard", "zephyr", "sage_ancient" };
-        for (int i = 0; i < ids.length; i++) {
-            try {
-                String path = "res/avt/" + ids[i] + "_chibi.png";
-                BufferedImage img = ImageIO.read(new File(path));
-                avatarChibiImages[i] = img;
-                if (img == null) System.err.println("Missing/invalid avatar chibi: " + path + " (fallback enabled)");
-            } catch (IOException | SecurityException e) {
-                avatarChibiImages[i] = null;
-                System.err.println("Cannot load avatar chibi for " + ids[i] + " (fallback enabled): " + e.getMessage());
-            }
-        }
-    }
-
-    private void drawImageFit(Graphics2D g2, BufferedImage image, int x, int y, int width, int height) {
-        double scale = Math.min((double) width / image.getWidth(), (double) height / image.getHeight());
-        int drawWidth = (int) Math.round(image.getWidth() * scale);
-        int drawHeight = (int) Math.round(image.getHeight() * scale);
-        int drawX = x + (width - drawWidth) / 2;
-        int drawY = y + (height - drawHeight) / 2;
-        g2.drawImage(image, drawX, drawY, drawWidth, drawHeight, null);
-    }
-
-    private int getAvatarIndex(String id) {
-        for (int i = 0; i < avatars.size(); i++) {
-            if (avatars.get(i).id.equals(id)) return i;
-        }
-        return 0;
+        collectionTab = new AvatarCollectionTab(contentBounds);
+        collectionTab.syncWithPlayState(playState, true);
+        statsTab = new PlayerStatsTab(contentBounds);
     }
 
     @Override
-    public void update() {}
+    public void update() {
+        // Giữ PlayState tạm dừng ở nền khi mở popup
+    }
 
     @Override
     public void draw(Graphics2D g2) {
-        g2.setColor(new Color(15, 20, 32));
-        g2.fillRect(0, 0, GamePanel.WIDTH, GamePanel.HEIGHT);
-
-        g2.setFont(new Font("Arial", Font.BOLD, 22));
-        g2.setColor(new Color(255, 215, 0));
-        String title = "HỒ SƠ & BỘ SƯU TẬP AVATAR";
-        FontMetrics fmTitle = g2.getFontMetrics();
-        g2.drawString(title, (GamePanel.WIDTH - fmTitle.stringWidth(title)) / 2, 42);
-
-        syncAvatarState();
-        String activeAvatarId = (playState == null) ? "lumi" : playState.getActiveAvatarId();
-
-        // ==========================================
-        // CỘT 1: DANH SÁCH AVATAR
-        // ==========================================
-        drawPanelBox(g2, col1Rect);
-        int itemH = 65, itemGap = 10, itemY = col1Rect.y + 15, itemW = col1Rect.width - 20;
-
-        for (int i = 0; i < avatars.size(); i++) {
-            AvatarItem av = avatars.get(i);
-            int currY = itemY + i * (itemH + itemGap);
-            Rectangle rect = new Rectangle(col1Rect.x + 10, currY, itemW, itemH);
-
-            if (av == selectedAvatar) g2.setColor(new Color(50, 75, 120));
-            else if (i == hoveredIndex) g2.setColor(new Color(40, 55, 80));
-            else g2.setColor(new Color(28, 36, 52));
-            g2.fillRoundRect(rect.x, rect.y, rect.width, rect.height, 8, 8);
-
-            if (av.id.equals(activeAvatarId)) g2.setColor(new Color(50, 220, 100));
-            else if (av == selectedAvatar) g2.setColor(Color.CYAN);
-            else g2.setColor(new Color(70, 90, 120));
-            g2.drawRoundRect(rect.x, rect.y, rect.width, rect.height, 8, 8);
-
-            g2.setFont(new Font("Arial", Font.BOLD, 13));
-            g2.setColor(Color.WHITE);
-            g2.drawString(av.name, rect.x + 12, currY + 26);
-
-            g2.setFont(new Font("Arial", Font.PLAIN, 11));
-            if (av.id.equals(activeAvatarId)) {
-                g2.setColor(new Color(80, 255, 140));
-                g2.drawString("[Đang trang bị]", rect.x + 12, currY + 48);
-            } else if (av.unlocked) {
-                g2.setColor(Color.CYAN);
-                g2.drawString("[Đã mở khóa]", rect.x + 12, currY + 48);
-            } else {
-                g2.setColor(new Color(160, 160, 160));
-                g2.drawString("[Chưa sở hữu]", rect.x + 12, currY + 48);
-            }
-        }
-
-        // ==========================================
-        // CỘT 2: CHI TIẾT & ARTWORK
-        // ==========================================
-        drawPanelBox(g2, col2Rect);
-
-        if (selectedAvatar != null) {
-            int artW = 230, artH = 175;
-            int artX = col2Rect.x + (col2Rect.width - artW) / 2;
-            int artY = col2Rect.y + 18;
-
-            long now = System.currentTimeMillis();
-            double timeSec = (now - animStartTime) / 1000.0;
-            int bobOffset = (int) (Math.sin(timeSec * 2.5) * 6);
-
-            int selectedIndex = getAvatarIndex(selectedAvatar.id);
-            BufferedImage img = avatarImages[selectedIndex];
-
-            if (img != null) {
-                drawImageFit(g2, img, artX, artY + bobOffset, artW, artH);
-                g2.setColor(new Color(255, 215, 0, 150));
-                g2.drawRoundRect(artX - 2, artY + bobOffset - 2, artW + 4, artH + 4, 12, 12);
-            } else {
-                g2.setColor(new Color(36, 46, 68));
-                g2.fillRoundRect(artX, artY, artW, artH, 10, 10);
-                g2.setColor(new Color(255, 215, 0));
-                g2.drawRoundRect(artX, artY, artW, artH, 10, 10);
-
-                int circleSize = 80;
-                int cx = artX + (artW - circleSize) / 2;
-                int cy = artY + (artH - circleSize) / 2 + bobOffset;
-
-                Color elemColor = Color.GRAY;
-                if (selectedAvatar.elementId == 1) elemColor = new Color(255, 80, 80);
-                else if (selectedAvatar.elementId == 2) elemColor = new Color(80, 180, 255);
-                else if (selectedAvatar.elementId == 3) elemColor = new Color(210, 140, 80);
-                else if (selectedAvatar.elementId == 4) elemColor = new Color(100, 255, 150);
-                else if (selectedAvatar.id.equals("lumi")) elemColor = new Color(255, 255, 255);
-
-                g2.setColor(elemColor);
-                g2.fillOval(cx, cy, circleSize, circleSize);
-
-                g2.setFont(new Font("Arial", Font.BOLD, 36));
-                g2.setColor(new Color(30, 30, 40));
-                String initial = selectedAvatar.name.substring(0, 1).toUpperCase();
-                FontMetrics fm = g2.getFontMetrics();
-                g2.drawString(initial, cx + (circleSize - fm.stringWidth(initial)) / 2, cy + (circleSize + fm.getAscent()) / 2 - 5);
-
-                g2.setFont(new Font("Arial", Font.ITALIC, 12));
-                g2.setColor(new Color(180, 190, 210));
-                String ph = "[Chưa có asset: " + selectedAvatar.id + ".png]";
-                g2.drawString(ph, artX + (artW - g2.getFontMetrics().stringWidth(ph)) / 2, artY + artH - 15);
-            }
-
-            g2.setFont(new Font("Arial", Font.BOLD, 17));
-            g2.setColor(Color.WHITE);
-            g2.drawString(selectedAvatar.name, col2Rect.x + 20, artY + artH + 32);
-
-            g2.setFont(new Font("Arial", Font.ITALIC, 11));
-            g2.setColor(new Color(200, 215, 235));
-            g2.drawString(selectedAvatar.description, col2Rect.x + 20, artY + artH + 52);
-
-            g2.setFont(new Font("Arial", Font.PLAIN, 12));
-            int condY = artY + artH + 85;
-            if (selectedAvatar.unlocked) {
-                g2.setColor(new Color(100, 240, 140));
-                g2.drawString("Trạng thái: Có thể sử dụng", col2Rect.x + 20, condY);
-            } else {
-                g2.setColor(Color.LIGHT_GRAY);
-                g2.drawString("Điều kiện mở khóa:", col2Rect.x + 20, condY);
-                g2.setColor(new Color(255, 185, 70));
-                String condStr = "";
-                if ("ENERGY".equals(selectedAvatar.unlockType)) condStr = "- Cần " + (int) selectedAvatar.costValue + " NL nguyên tố #" + selectedAvatar.elementId;
-                else if ("SEEDS".equals(selectedAvatar.unlockType)) condStr = "- Cần " + (int) selectedAvatar.costValue + " Hạt giống nguyên tố #" + selectedAvatar.elementId;
-                else if ("STATS".equals(selectedAvatar.unlockType)) condStr = "- Cần trồng tích lũy " + selectedAvatar.reqStatValue + " cây trên các đảo";
-                g2.drawString(condStr, col2Rect.x + 20, condY + 22);
-            }
-
-            boolean isEquipped = selectedAvatar.id.equals(activeAvatarId);
-            if (!selectedAvatar.unlocked) g2.setColor(new Color(190, 115, 20));
-            else if (isEquipped) g2.setColor(new Color(60, 75, 95));
-            else g2.setColor(new Color(40, 140, 65));
-
-            g2.fillRoundRect(btnAction.x, btnAction.y, btnAction.width, btnAction.height, 8, 8);
-            g2.setColor(Color.WHITE);
-            g2.drawRoundRect(btnAction.x, btnAction.y, btnAction.width, btnAction.height, 8, 8);
-
-            g2.setFont(new Font("Arial", Font.BOLD, 13));
-            String actText = "TRANG BỊ";
-            if (!selectedAvatar.unlocked) actText = "MỞ KHÓA NGAY";
-            else if (isEquipped) actText = "ĐANG TRANG BỊ";
-
-            int tx = btnAction.x + (btnAction.width - g2.getFontMetrics().stringWidth(actText)) / 2;
-            g2.drawString(actText, tx, btnAction.y + 26);
-        }
-
-        // ==========================================
-        // CỘT 3: THỐNG KÊ NGƯỜI CHƠI
-        // ==========================================
-        drawPanelBox(g2, col3Rect);
-        g2.setFont(new Font("Arial", Font.BOLD, 14));
-        g2.setColor(new Color(255, 215, 0));
-        String statsTitle = "THỐNG KÊ NGƯỜI CHƠI";
-        g2.drawString(statsTitle, col3Rect.x + (col3Rect.width - g2.getFontMetrics().stringWidth(statsTitle)) / 2, col3Rect.y + 30);
-
+        // 1. Vẽ PlayState đang tạm dừng ở nền
         if (playState != null) {
-            PlayerStats stats = playState.getPlayerStats();
-            if (stats == null) stats = new PlayerStats();
-            g2.setFont(new Font("Arial", Font.PLAIN, 11));
-            g2.setColor(new Color(225, 230, 240));
-
-            int statX = col3Rect.x + 14, statY = col3Rect.y + 65, gap = 34;
-            g2.drawString("• Thời gian chơi: " + stats.getFormattedPlayTime(), statX, statY); statY += gap;
-            g2.drawString("• Cây đã trồng: " + stats.getTotalPlantsPlanted(), statX, statY); statY += gap;
-            g2.drawString("• Cây đã nâng cấp: " + stats.getTotalPlantsUpgraded(), statX, statY); statY += gap;
-            g2.drawString("• Lượt quay Gacha: " + stats.getTotalGachaRolls(), statX, statY); statY += gap;
-            g2.drawString("• NL Lửa thu: " + String.format("%.1f", stats.getTotalEnergyCollected(1)), statX, statY); statY += gap;
-            g2.drawString("• NL Nước thu: " + String.format("%.1f", stats.getTotalEnergyCollected(2)), statX, statY); statY += gap;
-            g2.drawString("• NL Đất thu: " + String.format("%.1f", stats.getTotalEnergyCollected(3)), statX, statY); statY += gap;
-            g2.drawString("• NL Gió thu: " + String.format("%.1f", stats.getTotalEnergyCollected(4)), statX, statY);
+            playState.draw(g2);
+        } else {
+            g2.setColor(LuminaTheme.BG_DEEP_TEAL);
+            g2.fillRect(0, 0, GamePanel.WIDTH, GamePanel.HEIGHT);
         }
 
-        // ==========================================
-        // HÀNG DƯỚI CÙNG
-        // ==========================================
-        g2.setColor(new Color(150, 45, 45));
-        g2.fillRoundRect(btnBack.x, btnBack.y, btnBack.width, btnBack.height, 8, 8);
-        g2.setColor(Color.WHITE);
-        g2.drawRoundRect(btnBack.x, btnBack.y, btnBack.width, btnBack.height, 8, 8);
-        g2.setFont(new Font("Arial", Font.BOLD, 13));
-        String backText = "QUAY LẠI";
-        g2.drawString(backText, btnBack.x + (btnBack.width - g2.getFontMetrics().stringWidth(backText)) / 2, btnBack.y + 26);
+        Graphics2D g = (Graphics2D) g2.create();
+        try {
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
 
-        g2.setFont(new Font("Arial", Font.BOLD, 12));
-        g2.setColor(new Color(255, 215, 80));
-        g2.drawString("Hệ thống: " + message, btnBack.x + btnBack.width + 16, btnBack.y + 26);
+            // 2. Lớp phủ tối bán trong suốt (alpha ~ 190)
+            g.setColor(new Color(4, 12, 15, 190));
+            g.fillRect(0, 0, GamePanel.WIDTH, GamePanel.HEIGHT);
+
+            // 3. Khung Popup chính 680x510
+            if (popupBgImg != null) {
+                g.drawImage(popupBgImg, popupBounds.x, popupBounds.y, popupBounds.width, popupBounds.height, null);
+            } else {
+                LuminaTheme.drawOrnateFrame(
+                        g, popupBounds,
+                        LuminaTheme.BG_DEEP_TEAL,
+                        LuminaTheme.BORDER_GOLD,
+                        LuminaTheme.BORDER_GOLD_DIM,
+                        16
+                );
+            }
+
+            // 4. Hai nút chuyển Tab
+            drawTabButton(g, tabCollectionBounds, "BỘ SƯU TẬP AVATAR",
+                    activeTab == TAB_COLLECTION, hoveredTab == TAB_COLLECTION);
+            drawTabButton(g, tabStatsBounds, "THỐNG KÊ & NGUYÊN TỐ",
+                    activeTab == TAB_STATS, hoveredTab == TAB_STATS);
+
+            // 5. Nội dung Tab đang chọn
+            if (activeTab == TAB_COLLECTION) {
+                collectionTab.draw(g, playState);
+            } else {
+                statsTab.draw(g, playState);
+            }
+
+            // 6. Footer: [QUAY LẠI] + thông báo hệ thống
+            drawFooter(g);
+        } finally {
+            g.dispose();
+        }
     }
 
-    private void drawPanelBox(Graphics2D g2, Rectangle r) {
-        g2.setColor(new Color(22, 28, 42));
-        g2.fillRoundRect(r.x, r.y, r.width, r.height, 10, 10);
-        g2.setColor(new Color(55, 72, 100));
-        g2.drawRoundRect(r.x, r.y, r.width, r.height, 10, 10);
+    private void drawTabButton(Graphics2D g, Rectangle r, String label, boolean isActive, boolean isHovered) {
+        BufferedImage slotImg = isActive ? tabActiveImg : tabInactiveImg;
+        if (slotImg != null) {
+            g.drawImage(slotImg, r.x, r.y, r.width, r.height, null);
+        } else {
+            Color fill = isActive
+                    ? LuminaTheme.ACCENT_EMERALD
+                    : (isHovered ? LuminaTheme.BG_CARD_HOVER : LuminaTheme.BG_CARD);
+            Color border = isActive
+                    ? LuminaTheme.BORDER_GOLD_LIGHT
+                    : (isHovered ? LuminaTheme.BORDER_GOLD : LuminaTheme.BORDER_GOLD_DIM);
+            LuminaTheme.drawOrnateFrame(g, r, fill, border, null, 10);
+        }
+
+        g.setFont(LuminaTheme.fontBold(13));
+        Color textCol = isActive ? LuminaTheme.TEXT_GOLD : LuminaTheme.TEXT_SECONDARY;
+        LuminaTheme.drawCenteredText(g, label, r, textCol);
+    }
+
+    private void drawFooter(Graphics2D g) {
+        Rectangle drawBack = backHovered
+                ? new Rectangle(btnBack.x - 2, btnBack.y - 2, btnBack.width + 4, btnBack.height + 4)
+                : btnBack;
+
+        if (btnBackImg != null) {
+            g.drawImage(btnBackImg, drawBack.x, drawBack.y, drawBack.width, drawBack.height, null);
+        } else {
+            Color bg = backHovered ? new Color(175, 58, 58) : new Color(138, 42, 42);
+            LuminaTheme.drawOrnateFrame(g, drawBack, bg, LuminaTheme.BORDER_GOLD, null, 10);
+        }
+
+        g.setFont(LuminaTheme.fontBold(12));
+        LuminaTheme.drawCenteredText(g, "QUAY LẠI", drawBack, LuminaTheme.TEXT_PRIMARY);
+
+        // Khung thông báo hệ thống bên phải nút QUAY LẠI
+        int statusX = btnBack.x + btnBack.width + 12;
+        int statusW = (popupBounds.x + popupBounds.width - 16) - statusX;
+        Rectangle statusRect = new Rectangle(statusX, btnBack.y, statusW, btnBack.height);
+        LuminaTheme.drawSimpleCard(g, statusRect, LuminaTheme.BG_PANEL_DARK, LuminaTheme.BORDER_GOLD_DIM, 8);
+
+        g.setFont(LuminaTheme.fontPlain(11));
+        FontMetrics fm = g.getFontMetrics();
+        String fullText = "Hệ thống: " + systemMessage;
+        String safeText = LuminaTheme.truncateToWidth(fm, fullText, statusW - 20);
+        LuminaTheme.drawShadowedText(g, safeText, statusRect.x + 10,
+                statusRect.y + (statusRect.height + fm.getAscent() - fm.getDescent()) / 2,
+                LuminaTheme.TEXT_GOLD);
+    }
+
+    private void closePopup() {
+        if (playState != null) {
+            playState.resetStatsTimer();
+            gsm.resumePlayState(playState);
+        }
     }
 
     @Override
     public void mousePressed(int x, int y) {
-        if (btnBack.contains(x, y)) {
-            playState.resetStatsTimer();
-            gsm.resumePlayState(playState);
+        // Click ra ngoài vùng popup hoặc bấm [QUAY LẠI] để đóng overlay
+        if (!popupBounds.contains(x, y) || btnBack.contains(x, y)) {
+            closePopup();
             return;
         }
 
-        int itemH = 65, itemGap = 10, itemY = col1Rect.y + 15, itemW = col1Rect.width - 20;
-        for (int i = 0; i < avatars.size(); i++) {
-            int currY = itemY + i * (itemH + itemGap);
-            Rectangle rect = new Rectangle(col1Rect.x + 10, currY, itemW, itemH);
-            if (rect.contains(x, y)) {
-                selectedAvatar = avatars.get(i);
-                message = "Đã chọn " + selectedAvatar.name;
-                return;
-            }
+        if (tabCollectionBounds.contains(x, y)) {
+            activeTab = TAB_COLLECTION;
+            systemMessage = "Đang xem Bộ Sưu Tập Avatar.";
+            return;
         }
 
-        if (selectedAvatar != null && btnAction.contains(x, y)) {
-            syncAvatarState();
-            if (selectedAvatar.unlocked) {
-                if (playState.equipAvatar(selectedAvatar.id)) {
-                    message = "Đã trang bị avatar " + selectedAvatar.name;
-                } else {
-                    message = "Không thể trang bị!";
-                }
-                return;
-            }
+        if (tabStatsBounds.contains(x, y)) {
+            activeTab = TAB_STATS;
+            systemMessage = "Đang xem Thống Kê & Tiến Độ Nguyên Tố.";
+            return;
+        }
 
-            boolean canUnlock = false;
-            if ("ENERGY".equals(selectedAvatar.unlockType)) {
-                if (playState.getEnergy(selectedAvatar.elementId) >= selectedAvatar.costValue) {
-                    canUnlock = playState.consumeEnergy(selectedAvatar.elementId, selectedAvatar.costValue);
-                } else message = "Không đủ Năng lượng nguyên tố để mở khóa!";
-            } else if ("SEEDS".equals(selectedAvatar.unlockType)) {
-                if (playState.getSeeds(selectedAvatar.elementId) >= (int) selectedAvatar.costValue) {
-                    canUnlock = playState.consumeSeeds(selectedAvatar.elementId, (int) selectedAvatar.costValue);
-                } else message = "Không đủ Hạt giống nguyên tố để mở khóa!";
-            } else if ("STATS".equals(selectedAvatar.unlockType)) {
-                PlayerStats stats = playState.getPlayerStats();
-                if (stats != null && stats.getTotalPlantsPlanted() >= selectedAvatar.reqStatValue) canUnlock = true;
-                else message = "Cần trồng đủ " + selectedAvatar.reqStatValue + " cây để mở khóa!";
-            }
-
-            if (canUnlock && playState.unlockAvatar(selectedAvatar.id)) {
-                selectedAvatar.unlocked = true;
-                playState.equipAvatar(selectedAvatar.id);
-                message = "Mở khóa thành công!";
+        if (activeTab == TAB_COLLECTION && contentBounds.contains(x, y)) {
+            String feedback = collectionTab.handleMousePressed(x, y, playState);
+            if (feedback != null) {
+                systemMessage = feedback;
             }
         }
     }
 
     @Override
     public void mouseMoved(int x, int y) {
-        hoveredIndex = -1;
-        int itemH = 65, itemGap = 10, itemY = col1Rect.y + 15, itemW = col1Rect.width - 20;
-        for (int i = 0; i < avatars.size(); i++) {
-            int currY = itemY + i * (itemH + itemGap);
-            Rectangle rect = new Rectangle(col1Rect.x + 10, currY, itemW, itemH);
-            if (rect.contains(x, y)) {
-                hoveredIndex = i;
-                break;
-            }
+        backHovered = btnBack.contains(x, y);
+
+        hoveredTab = -1;
+        if (tabCollectionBounds.contains(x, y)) hoveredTab = TAB_COLLECTION;
+        else if (tabStatsBounds.contains(x, y)) hoveredTab = TAB_STATS;
+
+        if (activeTab == TAB_COLLECTION) {
+            collectionTab.handleMouseMoved(x, y);
         }
     }
 }
