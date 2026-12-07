@@ -16,6 +16,7 @@ public class AvatarState extends GameState {
 
     private static final int TAB_COLLECTION = 0;
     private static final int TAB_STATS      = 1;
+    private static final double POPUP_BG_SCALE = 1.3;
 
     private final PlayState playState;
 
@@ -111,9 +112,13 @@ public class AvatarState extends GameState {
             g.setColor(new Color(4, 12, 15, 190));
             g.fillRect(0, 0, GamePanel.WIDTH, GamePanel.HEIGHT);
 
-            // 3. Khung Popup chính 680x510
+            // 3. Khung Popup chính (scale ảnh nền từ tâm popupBounds)
             if (popupBgImg != null) {
-                g.drawImage(popupBgImg, popupBounds.x, popupBounds.y, popupBounds.width, popupBounds.height, null);
+                int drawW = (int) Math.round(popupBounds.width * POPUP_BG_SCALE);
+                int drawH = (int) Math.round(popupBounds.height * POPUP_BG_SCALE);
+                int drawX = popupBounds.x - (drawW - popupBounds.width) / 2;
+                int drawY = popupBounds.y - (drawH - popupBounds.height) / 2;
+                g.drawImage(popupBgImg, drawX, drawY, drawW, drawH, null);
             } else {
                 LuminaTheme.drawOrnateFrame(
                         g, popupBounds,
