@@ -1,8 +1,10 @@
 package ui;
 
+import core.AssetPaths;
+import data.ElementType;
+import data.PlayerProgress;
 import data.PlayerStats;
 import map.ImageHelper;
-import state.PlayState;
 
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -11,23 +13,19 @@ import java.awt.Rectangle;
 import java.awt.Stroke;
 import java.awt.image.BufferedImage;
 
+/*
+ * =============================================================================
+ * LỚP: PlayerStatsTab (Tab Thống Kê & Tiến Độ 4 Nguyên Tố trong cửa sổ Hồ Sơ)
+ * -----------------------------------------------------------------------------
+ * - Vai trò trong game: Biến các con số khô khan trong PlayerStats thành 4 thẻ
+ *   tổng quan (thời gian chơi, cây đã trồng, cây nâng cấp, lượt quay Gacha) và
+ *   4 thẻ tiến độ nguyên tố kèm thanh bar phần trăm năng lượng tích lũy.
+ * - Điểm sáng OOP: Đơn trách nhiệm (SRP) — chỉ đọc dữ liệu từ PlayerProgress /
+ *   PlayerStats để hiển thị (View thuần túy, không tự ý sửa đổi dữ liệu game).
+ * - Thứ tự đọc tiếp theo: Mở ui/AvatarDialogueBubble.java và ui/AvatarDialogues.java.
+ * =============================================================================
+ */
 public class PlayerStatsTab {
-
-    private static final String[] PATH_SEEDS = {
-            null,
-            "res/gachasystem/seed_1.png",
-            "res/gachasystem/seed_2.png",
-            "res/gachasystem/seed_3.png",
-            "res/gachasystem/seed_4.png"
-    };
-
-    private static final String[] ISLAND_NAMES = {
-            null,
-            "Đảo Lửa",
-            "Đảo Nước",
-            "Đảo Sét",
-            "Đảo Gió"
-    };
 
     private final Rectangle[] statCards = new Rectangle[4];
     private final Rectangle[] elementCards = new Rectangle[5];
@@ -70,17 +68,12 @@ public class PlayerStatsTab {
                     elemW,
                     elemH
             );
-            seedIcons[elemId] = ImageHelper.getOrLoadImage(PATH_SEEDS[elemId]);
+            ElementType elem = ElementType.fromId(elemId);
+            seedIcons[elemId] = elem != null ? ImageHelper.getOrLoadImage(elem.getSeedPath()) : null;
         }
 
-        statCardBgImg = loadMenuImg("stat_card");
-        elemCardBgImg = loadMenuImg("elem_card");
-    }
-
-    private BufferedImage loadMenuImg(String baseName) {
-        BufferedImage img = ImageHelper.getOrLoadImage("res/ui/avatar_menu/" + baseName + ".png");
-        if (img == null) img = ImageHelper.getOrLoadImage("res/ui/avatar_menu/" + baseName + ".jpg");
-        return img;
+        statCardBgImg = ImageHelper.getOrLoadAnyExt(AssetPaths.avatarMenuBase("stat_card"));
+        elemCardBgImg = ImageHelper.getOrLoadAnyExt(AssetPaths.avatarMenuBase("elem_card"));
     }
 
     private void drawGlassCard(Graphics2D g, Rectangle r, Color fill, Color border, int arc) {
@@ -93,14 +86,12 @@ public class PlayerStatsTab {
         g.setStroke(old);
     }
 
-    public void draw(Graphics2D g, PlayState playState) {
-        PlayerStats stats = (playState != null && playState.getPlayerStats() != null)
-                ? playState.getPlayerStats()
-                : new PlayerStats();
+    // === VẼ 4 THẺ TỔNG QUAN & 4 THẺ TIẾN ĐỘ NGUYÊN TỐ ===
 
-        double[] energies = (playState != null) ? playState.getEnergiesArray() : new double[5];
-        int[] seeds = (playState != null) ? playState.getSeedsArray() : new int[5];
-        boolean[] mapUnlocked = (playState != null) ? playState.getMapUnlockedArray() : new boolean[]{ true, true, false, false, false };
+    public void draw(Graphics2D g, PlayerProgress progress) {
+        PlayerStats stats = (progress != null && progress.getStats() != null)
+                ? progress.getStats()
+                : new PlayerStats();
 
         g.setFont(LuminaTheme.fontBold(12));
         LuminaTheme.drawShadowedText(g, "TỔNG QUAN HÀNH TRÌNH", statCards[0].x, sectionHeader1Y, LuminaTheme.TEXT_GOLD);
@@ -161,7 +152,7 @@ public class PlayerStatsTab {
 
         for (int elemId = 1; elemId <= 4; elemId++) {
             Rectangle r = elementCards[elemId];
-            boolean unlocked = (mapUnlocked != null && elemId < mapUnlocked.length && mapUnlocked[elemId]);
+            boolean unlocked = progress != null && progress.isIslandUnlocked(elemId);
             Color elemColor = LuminaTheme.getElementColor(elemId);
 
             if (elemCardBgImg != null) {
@@ -193,7 +184,7 @@ public class PlayerStatsTab {
             int topY = r.y + 13;
 
             g.setFont(LuminaTheme.fontBold(13));
-            LuminaTheme.drawShadowedText(g, LuminaTheme.getElementName(elemId) + " • " + ISLAND_NAMES[elemId],
+            LuminaTheme.drawShadowedText(g, LuminaTheme.getElementName(elemId) + " • " + ElementType.getIslandNameById(elemId, ""),
                     tx, topY + 14, unlocked ? elemColor : LuminaTheme.TEXT_SECONDARY);
 
             g.setFont(LuminaTheme.fontBold(9));
@@ -206,8 +197,8 @@ public class PlayerStatsTab {
             LuminaTheme.drawCenteredText(g, statusText, badgeRect,
                     unlocked ? new Color(110, 255, 175) : new Color(255, 155, 155));
 
-            double curNL = (energies != null && elemId < energies.length) ? energies[elemId] : 0.0;
-            int curSeed = (seeds != null && elemId < seeds.length) ? seeds[elemId] : 0;
+            double curNL = (progress != null) ? progress.getEnergy(elemId) : 0.0;
+            int curSeed = (progress != null) ? progress.getSeeds(elemId) : 0;
             g.setFont(LuminaTheme.fontPlain(11));
             LuminaTheme.drawShadowedText(g,
                     String.format("Hiện có: %.1f NL  |  %d Hạt", curNL, curSeed),

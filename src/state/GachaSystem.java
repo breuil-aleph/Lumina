@@ -1,9 +1,13 @@
 package state;
 
 import audio.SoundManager;
+import core.AssetPaths;
 import core.GamePanel;
+import data.ElementType;
+import data.PlayerProgress;
 import data.PlayerStats;
 import map.ImageHelper;
+import ui.LuminaTheme;
 
 import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
@@ -23,26 +27,46 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
-/**
- * Hệ thống Gacha dùng ảnh. Toàn bộ ảnh nằm trong res/gachasystem/
+/*
+ * =============================================================================
+ * LỚP: GachaSystem (Cỗ máy vòng quay nguyên tố 4 Banner & Hiệu ứng nổ SSR 1%)
+ * -----------------------------------------------------------------------------
+ * - Vai trò trong game: Là "cửa hàng triệu hồi" giúp người chơi tiêu Năng Lượng
+ *   quay x1 hoặc x10 để tìm hạt giống, mở khóa các đảo bị phong ấn (tỉ lệ 1%) và
+ *   săn cuốn Sách Thánh ở Banner 4 để phá đảo game; kèm bảng Chi Tiết và Lịch Sử.
+ * - Điểm sáng OOP: Đơn trách nhiệm (SRP) & Đóng gói toàn bộ xác suất rơi (CUT/DROP),
+ *   trạng thái 5 màn hình con và hạt pháo hoa SSR; đồng bộ tên/màu qua ElementType.
+ * - Thứ tự đọc tiếp theo: Mở state/SaveLoadState.java để xem giao diện lưu/tải 3 slot.
+ * =============================================================================
  */
 public class GachaSystem {
-    private static final String DIR = "res/gachasystem/";
+    private static final String DIR = AssetPaths.DIR_UI_GACHA;
 
-    // === CÁC HẰNG SỐ DỄ CHỈNH TỌA ĐỘ ===
+    // === CẤU HÌNH CHI PHÍ & BẢNG XÁC SUẤT TÍCH LŨY (0..99) ===
+
     private static final int ENERGY_GAP_TO_CLOSE = 45;
     private static final int RESULT_OFFSET_Y = -17;
 
     private static final int[] COST_X1  = { 0, 1, 1, 1, 1 };
     private static final int[] COST_X10 = { 0, 10, 10, 10, 10 };
 
+    /*
+     * BẢNG NGƯỠNG TỶ LỆ RƠI TÍCH LŨY (CUT) & VẬT PHẨM TƯƠNG ỨNG (DROP):
+     * Cách đọc cực kỳ dễ hiểu (random số nguyên r từ 0 đến 99 — tổng 100 trường hợp):
+     *   Ví dụ Banner 1 (Lửa): CUT = {50, 99, 100}, DROP = {0, 1, 2}
+     *     - Nếu r nằm trong [0..49]  (50 số -> 50%): nhận DROP[0] = 0 (Hụt, không có gì).
+     *     - Nếu r nằm trong [50..98] (49 số -> 49%): nhận DROP[1] = 1 (Hạt Lửa).
+     *     - Nếu r đúng bằng 99       (1 số  ->  1%): nhận DROP[2] = 2 (Hạt Nước -> MỞ ĐẢO 2 + NỔ SSR!).
+     * Tương tự với Banner 2/3/4 — mốc cuối cùng (r == 99, tức 1%) luôn là phần thưởng siêu hiếm!
+     */
     private static final int[][] CUT = {
             null,
-            { 50, 99, 100 },
-            { 70, 99, 100 },
-            { 30, 70, 99, 100 },
-            { 20, 40, 65, 99, 100 }
+            { 50, 99, 100 },           // Banner 1 (Lửa): 50% hụt, 49% hạt Lửa, 1% hạt Nước (mở Đảo 2)
+            { 70, 99, 100 },           // Banner 2 (Nước): 70% hạt Lửa, 29% hạt Nước, 1% hạt Sét (mở Đảo 3)
+            { 30, 70, 99, 100 },       // Banner 3 (Sét): 30% Lửa, 40% Nước, 29% Sét, 1% hạt Gió (mở Đảo 4)
+            { 20, 40, 65, 99, 100 }    // Banner 4 (Gió): 20% Lửa, 20% Nước, 25% Sét, 34% Gió, 1% Sách Phép
     };
+    /** Mã vật phẩm tương ứng với từng khoảng của CUT (0 = hụt, 1..4 = hạt nguyên tố, 5 = Sách Phép). */
     private static final int[][] DROP = {
             null,
             { 0, 1, 2 },
@@ -51,11 +75,14 @@ public class GachaSystem {
             { 1, 2, 3, 4, 5 }
     };
 
-    private static final String[] ELEMENT = { "", "Lửa", "Nước", "Đất", "Gió" };
-    private static final Color[] THEME = {
-            Color.GRAY, new Color(180, 50, 40), new Color(30, 100, 180),
-            new Color(139, 85, 40), new Color(40, 140, 90)
-    };
+    private static String elementName(int id) {
+        return ElementType.getDisplayNameById(id, "");
+    }
+
+    private static Color elementTheme(int id) {
+        ElementType elem = ElementType.fromId(id);
+        return elem != null ? elem.getSecondaryColor() : Color.GRAY;
+    }
 
     private static final int SCREEN_BANNERS = 0;
     private static final int SCREEN_BANNER = 1;
@@ -66,11 +93,8 @@ public class GachaSystem {
     private static final int HISTORY_MAX = 100;
     private static final java.util.ArrayDeque<int[]> history = new java.util.ArrayDeque<>();
 
-    private final int[] seeds;
-    private final double[] energies;
-    private final boolean[] mapUnlocked;
+    private final PlayerProgress progress;
     private final Runnable onGetMagicBook;
-    private final PlayerStats playerStats;
 
     private boolean open = false;
     private int screen = SCREEN_BANNERS;
@@ -86,9 +110,7 @@ public class GachaSystem {
 
     private final List<Integer> lastResults = new ArrayList<>();
     private final List<Boolean> lastRareFlags = new ArrayList<>();
-    private final List<String> lastNotes = new ArrayList<>();
 
-    private final Rectangle btnOpen = new Rectangle(GamePanel.WIDTH - 120, GamePanel.HEIGHT - 100, 100, 80);
     private final Rectangle btnClose = new Rectangle(716, 22, 46, 46);
     private final Rectangle btnBack = new Rectangle(38, 22, 46, 46);
     private final Rectangle btnDetail = new Rectangle(28, 530, 124, 44);
@@ -155,12 +177,9 @@ public class GachaSystem {
         }
     }
 
-    public GachaSystem(int[] seeds, double[] energies, boolean[] mapUnlocked, Runnable onGetMagicBook, PlayerStats playerStats) {
-        this.seeds = seeds;
-        this.energies = energies;
-        this.mapUnlocked = mapUnlocked;
+    public GachaSystem(PlayerProgress progress, Runnable onGetMagicBook) {
+        this.progress = progress;
         this.onGetMagicBook = onGetMagicBook;
-        this.playerStats = playerStats;
 
         for (int i = 1; i <= 4; i++) {
             bars[i] = new Rectangle(150, 148 + (i - 1) * 95, 500, 80);
@@ -182,7 +201,7 @@ public class GachaSystem {
 
     private boolean isBannerLocked(int bannerId) {
         if (bannerId <= 1) return false;
-        return mapUnlocked == null || bannerId >= mapUnlocked.length || !mapUnlocked[bannerId];
+        return progress == null || !progress.isIslandUnlocked(bannerId);
     }
 
     public void mouseMoved(int x, int y) {
@@ -199,13 +218,10 @@ public class GachaSystem {
         }
     }
 
+    // === XỬ LÝ SỰ KIỆN CHUỘT TRONG MODAL GACHA ===
+
     public boolean handleClick(int x, int y) {
         if (!open) {
-            if (btnOpen.contains(x, y)) {
-                SoundManager.playClick();
-                setOpen(true);
-                return true;
-            }
             return false;
         }
 
@@ -292,18 +308,7 @@ public class GachaSystem {
         return true;
     }
 
-    public void drawButton(Graphics2D g2) {
-        BufferedImage img = img("button.png");
-        if (img != null) {
-            g2.drawImage(img, btnOpen.x, btnOpen.y, btnOpen.width, btnOpen.height, null);
-        } else {
-            g2.setColor(new Color(80, 50, 20, 230));
-            g2.fillRoundRect(btnOpen.x, btnOpen.y, btnOpen.width, btnOpen.height, 15, 15);
-            g2.setColor(new Color(255, 215, 0));
-            g2.drawRoundRect(btnOpen.x, btnOpen.y, btnOpen.width, btnOpen.height, 15, 15);
-            drawCentered(g2, "GACHA", btnOpen, new Font("Arial", Font.BOLD, 16), Color.YELLOW);
-        }
-    }
+    // === VẼ GIAO DIỆN 5 MÀN HÌNH CON & HIỆU ỨNG NỔ SSR ===
 
     public void drawModal(Graphics2D g2) {
         AffineTransform oldTx = g2.getTransform();
@@ -320,8 +325,7 @@ public class GachaSystem {
             }
         }
 
-        BufferedImage bg = img("bg.png");
-        if (bg == null) bg = img("bg.jpg");
+        BufferedImage bg = imgAnyExt("bg");
         if (bg != null) {
             g2.drawImage(bg, 0, 0, GamePanel.WIDTH, GamePanel.HEIGHT, null);
         } else {
@@ -343,8 +347,7 @@ public class GachaSystem {
     }
 
     private void drawBanners(Graphics2D g2) {
-        BufferedImage titleGachaImg = img("title_gacha.png");
-        if (titleGachaImg == null) titleGachaImg = img("title_gacha.jpg");
+        BufferedImage titleGachaImg = imgAnyExt("title_gacha");
 
         if (titleGachaImg != null && titleGachaImg.getWidth() > 0 && titleGachaImg.getHeight() > 0) {
             int maxW = 760, maxH = 120;
@@ -355,7 +358,7 @@ public class GachaSystem {
             int dy = 6 + (maxH - dh) / 2;
             g2.drawImage(titleGachaImg, dx, dy, dw, dh, null);
         } else {
-            drawCentered(g2, "VÒNG QUAY NGUYÊN TỐ", new Rectangle(0, 40, GamePanel.WIDTH, 40),
+            LuminaTheme.drawCenteredText(g2, "VÒNG QUAY NGUYÊN TỐ", new Rectangle(0, 40, GamePanel.WIDTH, 40),
                     new Font("Arial", Font.BOLD, 26), Color.YELLOW);
         }
 
@@ -387,20 +390,19 @@ public class GachaSystem {
                 }
 
                 if (locked) {
-                    BufferedImage lockedImg = img("bar_" + i + "_locked.png");
-                    if (lockedImg == null) lockedImg = img("bar_" + i + "_locked.jpg");
+                    BufferedImage lockedImg = imgAnyExt("bar_" + i + "_locked");
 
                     if (lockedImg != null) {
                         g2.drawImage(lockedImg, r.x, r.y, r.width, r.height, null);
                     } else {
-                        drawImageButton(g2, "bar_" + i + ".png", r, THEME[i], "Banner " + ELEMENT[i]);
+                        drawImageButton(g2, "bar_" + i + ".png", r, elementTheme(i), "Banner " + elementName(i));
                         g2.setColor(new Color(10, 12, 20, 180));
                         g2.fillRoundRect(r.x, r.y, r.width, r.height, 14, 14);
-                        drawCentered(g2, "ĐÃ KHÓA (Cần mở Đảo " + i + ")", r,
+                        LuminaTheme.drawCenteredText(g2, "ĐÃ KHÓA (Cần mở Đảo " + i + ")", r,
                                 new Font("Arial", Font.BOLD, 16), new Color(255, 195, 95));
                     }
                 } else {
-                    drawImageButton(g2, "bar_" + i + ".png", r, THEME[i], "Banner " + ELEMENT[i]);
+                    drawImageButton(g2, "bar_" + i + ".png", r, elementTheme(i), "Banner " + elementName(i));
                 }
 
                 if (a > 0.01f) {
@@ -417,8 +419,7 @@ public class GachaSystem {
     }
 
     private void drawDetail(Graphics2D g2) {
-        BufferedImage detailImg = img("detail_bg.png");
-        if (detailImg == null) detailImg = img("detail_bg.jpg");
+        BufferedImage detailImg = imgAnyExt("detail_bg");
 
         if (detailImg != null && detailImg.getWidth() > 0 && detailImg.getHeight() > 0) {
             double scale = Math.min((double) GamePanel.WIDTH / detailImg.getWidth(),
@@ -430,7 +431,7 @@ public class GachaSystem {
 
             g2.drawImage(detailImg, dx, dy, dw, dh, null);
         } else {
-            drawCentered(g2, "[Chưa có ảnh: res/gachasystem/detail_bg.png]",
+            LuminaTheme.drawCenteredText(g2, "[Chưa có ảnh: " + DIR + "detail_bg.png]",
                     new Rectangle(0, 260, GamePanel.WIDTH, 40),
                     new Font("Arial", Font.BOLD, 18), Color.YELLOW);
         }
@@ -442,7 +443,7 @@ public class GachaSystem {
     private void drawHistory(Graphics2D g2) {
         drawHoverImageButton(g2, "back", btnBack, new Color(90, 90, 110), "<");
 
-        drawCentered(g2, "LỊCH SỬ QUAY (" + history.size() + "/" + HISTORY_MAX + ")",
+        LuminaTheme.drawCenteredText(g2, "LỊCH SỬ QUAY (" + history.size() + "/" + HISTORY_MAX + ")",
                 new Rectangle(0, 40, GamePanel.WIDTH, 40), new Font("Arial", Font.BOLD, 24), Color.YELLOW);
 
         int tx = 130, tw = 540, rowH = 20, headY = 95, rowY = 120;
@@ -458,7 +459,7 @@ public class GachaSystem {
         g2.drawString("Vật phẩm", tx + 260, headY + 14);
 
         if (history.isEmpty()) {
-            drawCentered(g2, "Chưa có lượt quay nào.", new Rectangle(0, 280, GamePanel.WIDTH, 30),
+            LuminaTheme.drawCenteredText(g2, "Chưa có lượt quay nào.", new Rectangle(0, 280, GamePanel.WIDTH, 30),
                     new Font("Arial", Font.ITALIC, 16), Color.LIGHT_GRAY);
         }
 
@@ -477,8 +478,8 @@ public class GachaSystem {
                 }
                 g2.setColor(Color.LIGHT_GRAY);
                 g2.drawString(String.valueOf(idx + 1), tx + 8, y + 15);
-                g2.setColor(THEME[e[0]].brighter());
-                g2.drawString("Banner " + ELEMENT[e[0]], tx + 70, y + 15);
+                g2.setColor(elementTheme(e[0]).brighter());
+                g2.drawString("Banner " + elementName(e[0]), tx + 70, y + 15);
                 g2.setColor(itemColor(e[1]));
                 g2.drawString(itemName(e[1]), tx + 260, y + 15);
                 line++;
@@ -491,13 +492,13 @@ public class GachaSystem {
         drawHoverImageButton(g2, "prev", btnPrev, historyPage > 0 ? new Color(70, 70, 100) : new Color(45, 45, 55), "< Trước");
         drawHoverImageButton(g2, "next", btnNext,
                 (historyPage + 1) < pages ? new Color(70, 70, 100) : new Color(45, 45, 55), "Sau >");
-        drawCentered(g2, "Trang " + (historyPage + 1) + "/" + pages,
+        LuminaTheme.drawCenteredText(g2, "Trang " + (historyPage + 1) + "/" + pages,
                 new Rectangle(btnPrev.x + btnPrev.width, btnPrev.y, btnNext.x - btnPrev.x - btnPrev.width, btnPrev.height),
                 new Font("Arial", Font.BOLD, 13), Color.WHITE);
     }
 
     private String itemName(int item) {
-        if (item >= 1 && item <= 4) return "Hạt Giống " + ELEMENT[item];
+        if (item >= 1 && item <= 4) return "Hạt Giống " + elementName(item);
         if (item == 5) return "Sách Phép";
         return "Không nhận được gì";
     }
@@ -511,17 +512,15 @@ public class GachaSystem {
     private void drawBanner(Graphics2D g2) {
         drawHoverImageButton(g2, "back", btnBack, new Color(90, 90, 110), "<");
 
-        BufferedImage bb = img("banner_bg_" + selected + ".png");
-        if (bb == null) bb = img("banner_bg_" + selected + ".jpg");
-        if (bb == null) bb = img("banner_bg.png");
-        if (bb == null) bb = img("banner_bg.jpg");
+        BufferedImage bb = imgAnyExt("banner_bg_" + selected);
+        if (bb == null) bb = imgAnyExt("banner_bg");
 
         if (bb != null) {
             g2.drawImage(bb, bannerBox.x, bannerBox.y, bannerBox.width, bannerBox.height, null);
         } else {
             g2.setColor(new Color(30, 36, 55));
             g2.fillRoundRect(bannerBox.x, bannerBox.y, bannerBox.width, bannerBox.height, 20, 20);
-            g2.setColor(THEME[selected]);
+            g2.setColor(elementTheme(selected));
             g2.drawRoundRect(bannerBox.x, bannerBox.y, bannerBox.width, bannerBox.height, 20, 20);
         }
 
@@ -531,8 +530,7 @@ public class GachaSystem {
         int ebY = btnClose.y + (btnClose.height - ebH) / 2;
         Rectangle eb = new Rectangle(ebX, ebY, ebW, ebH);
 
-        BufferedImage energyBoxImg = img("energy_box.png");
-        if (energyBoxImg == null) energyBoxImg = img("energy_box.jpg");
+        BufferedImage energyBoxImg = imgAnyExt("energy_box");
 
         if (energyBoxImg != null) {
             g2.drawImage(energyBoxImg, eb.x, eb.y, eb.width, eb.height, null);
@@ -548,15 +546,16 @@ public class GachaSystem {
         drawItem(g2, selected, eb.x + 14, eb.y + (eb.height - 28) / 2, 28);
         g2.setFont(new Font("Arial", Font.BOLD, 16));
         g2.setColor(Color.WHITE);
-        String nlText = String.format("%.1f NL", energies[selected]);
+        double currentEnergy = (progress != null) ? progress.getEnergy(selected) : 0.0;
+        String nlText = String.format("%.1f NL", currentEnergy);
         FontMetrics fmNl = g2.getFontMetrics();
         g2.drawString(nlText, eb.x + 50, eb.y + (eb.height - fmNl.getHeight()) / 2 + fmNl.getAscent());
 
-        drawHoverImageButton(g2, "btn_x1", btnX1, THEME[selected], "QUAY x1");
-        drawHoverImageButton(g2, "btn_x10", btnX10, THEME[selected], "QUAY x10");
+        drawHoverImageButton(g2, "btn_x1", btnX1, elementTheme(selected), "QUAY x1");
+        drawHoverImageButton(g2, "btn_x10", btnX10, elementTheme(selected), "QUAY x10");
 
         if (!message.isEmpty()) {
-            drawCentered(g2, message, new Rectangle(bannerBox.x, bannerBox.y + 345, bannerBox.width, 28),
+            LuminaTheme.drawCenteredText(g2, message, new Rectangle(bannerBox.x, bannerBox.y + 345, bannerBox.width, 28),
                     new Font("Arial", Font.BOLD, 14), Color.ORANGE);
         }
     }
@@ -566,8 +565,7 @@ public class GachaSystem {
         int exp = hov ? 3 : 0;
         Rectangle dr = new Rectangle(r.x - exp, r.y - exp, r.width + exp * 2, r.height + exp * 2);
 
-        BufferedImage im = img(baseName + ".png");
-        if (im == null) im = img(baseName + ".jpg");
+        BufferedImage im = imgAnyExt(baseName);
         if (im != null) {
             g2.drawImage(im, dr.x, dr.y, dr.width, dr.height, null);
         } else {
@@ -578,8 +576,7 @@ public class GachaSystem {
     private void drawResult(Graphics2D g2) {
         drawSsrMegaBackground(g2);
 
-        BufferedImage rb = img("result_bg.png");
-        if (rb == null) rb = img("result_bg.jpg");
+        BufferedImage rb = imgAnyExt("result_bg");
         if (rb != null) {
             g2.drawImage(rb, resultBox.x, resultBox.y, resultBox.width, resultBox.height, null);
         } else {
@@ -613,12 +610,12 @@ public class GachaSystem {
                 g2.setStroke(new BasicStroke(2.5f));
                 g2.drawRoundRect(ix - 4, y - 4, icon + 8, icon + 8, 14, 14);
                 g2.setStroke(new BasicStroke(1f));
-                drawCentered(g2, "HIẾM", new Rectangle(ix - 14, y - 22, icon + 28, 18),
+                LuminaTheme.drawCenteredText(g2, "HIẾM", new Rectangle(ix - 14, y - 22, icon + 28, 18),
                         new Font("Arial", Font.BOLD, 11), new Color(255, 235, 90));
             }
         }
 
-        drawCentered(g2, "[Bấm vào bất kỳ đâu để tiếp tục]", new Rectangle(0, 540, GamePanel.WIDTH, 24),
+        LuminaTheme.drawCenteredText(g2, "[Bấm vào bất kỳ đâu để tiếp tục]", new Rectangle(0, 540, GamePanel.WIDTH, 24),
                 new Font("Arial", Font.ITALIC, 13), Color.LIGHT_GRAY);
 
         drawSsrMegaForeground(g2);
@@ -758,44 +755,51 @@ public class GachaSystem {
             g2.drawImage(im, x, y, size, size, null);
             return;
         }
-        Color c = item >= 1 && item <= 4 ? THEME[item] : item == 5 ? new Color(150, 90, 200) : Color.DARK_GRAY;
+        Color c = item >= 1 && item <= 4 ? elementTheme(item) : item == 5 ? new Color(150, 90, 200) : Color.DARK_GRAY;
         g2.setColor(c);
         g2.fillOval(x, y, size, size);
         g2.setColor(Color.WHITE);
         g2.drawOval(x, y, size, size);
-        String t = item >= 1 && item <= 4 ? ELEMENT[item] : item == 5 ? "Sách" : "Hụt";
-        drawCentered(g2, t, new Rectangle(x, y, size, size), new Font("Arial", Font.BOLD, 12), Color.WHITE);
+        String t = item >= 1 && item <= 4 ? elementName(item) : item == 5 ? "Sách" : "Hụt";
+        LuminaTheme.drawCenteredText(g2, t, new Rectangle(x, y, size, size), new Font("Arial", Font.BOLD, 12), Color.WHITE);
     }
 
+    // === NGHIỆP VỤ QUAY THƯỞNG & TÍNH TỈ LỆ HIẾM (1% SSR) ===
+
+    /** Thực hiện gói quay x1 hoặc x10 theo đúng 4 bước kiểm tra -> thống kê -> tung ngẫu nhiên -> hiện kết quả. */
     private void doRoll(int times) {
+        // [Bước 1] Kiểm tra và trừ Năng Lượng tương ứng với Banner đang chọn (không đủ thì báo lỗi và dừng)
         int cost = (times == 1) ? COST_X1[selected] : COST_X10[selected];
-        if (energies[selected] < cost) {
-            message = "Không đủ Năng Lượng! Cần " + cost + " NL " + ELEMENT[selected] + ".";
+        if (progress == null || !progress.consumeEnergy(selected, cost)) {
+            message = "Không đủ Năng Lượng! Cần " + cost + " NL " + elementName(selected) + ".";
             SoundManager.playClick();
             return;
         }
-        energies[selected] -= cost;
         SoundManager.playGachaRoll();
 
-        if (playerStats != null) {
+        // [Bước 2] Cộng số lượt quay vào PlayerStats để hiển thị trên tab Thống Kê
+        PlayerStats stats = progress.getStats();
+        if (stats != null) {
             for (int i = 0; i < times; i++) {
-                playerStats.incrementGachaRolls();
+                stats.incrementGachaRolls();
             }
         }
 
+        // [Bước 3] Xóa danh sách kết quả cũ rồi chạy vòng lặp quay từng lượt (rollOnce)
         ssrBoomActive = false;
         lastResults.clear();
         lastRareFlags.clear();
-        lastNotes.clear();
         for (int i = 0; i < times; i++) {
             lastResults.add(rollOnce(selected));
         }
 
-        // Kết quả thường không phát tiếng; nếu trúng đồ hiếm thì rollOnce() đã gọi triggerSsrMegaExplosion() -> SoundManager.playBoom()
+        // [Bước 4] Chuyển sang màn hình hiển thị kết quả (nếu trúng 1% hiếm thì rollOnce đã kích hoạt nổ SSR)
         screen = SCREEN_RESULT;
     }
 
+    /** Quay ngẫu nhiên 1 lượt theo bảng ngưỡng CUT/DROP, cộng thưởng và kích hoạt nổ SSR nếu rơi mốc 1%. */
     private int rollOnce(int element) {
+        // [Bước 1] Bốc ngẫu nhiên 1 số r trong [0..99] và dò xem r rơi vào khoảng ngưỡng CUT nào
         int r = random.nextInt(100);
         int[] cut = CUT[element];
         int[] drop = DROP[element];
@@ -803,25 +807,27 @@ public class GachaSystem {
         int idx = 0;
         while (idx < cut.length - 1 && r >= cut[idx]) idx++;
         int item = drop[idx];
-        boolean rare = (idx == cut.length - 1);
+        boolean rare = (idx == cut.length - 1); // Mốc cuối cùng luôn là phần thưởng hiếm 1%
         lastRareFlags.add(rare);
 
+        // [Bước 2] Ghi vào đầu danh sách lịch sử (tối đa 100 lượt gần nhất)
         history.addFirst(new int[] { element, item });
         while (history.size() > HISTORY_MAX) history.removeLast();
 
+        // [Bước 3] Trao phần thưởng: Hạt giống (1..4) hoặc Sách Phép (5), và kích hoạt nổ SSR nếu là mốc hiếm
         if (item >= 1 && item <= 4) {
-            seeds[item]++;
+            progress.addSeeds(item, 1);
             if (rare) {
-                mapUnlocked[item] = true;
+                progress.unlockIsland(item);
                 triggerSsrMegaExplosion();
-                lastNotes.add("★ SIÊU HIẾM 1%! MỞ KHÓA ĐẢO " + ELEMENT[item].toUpperCase() + "! ★");
             }
         } else if (item == 5) {
             if (onGetMagicBook != null) {
                 onGetMagicBook.run();
+            } else {
+                progress.unlockMagicBook();
             }
             triggerSsrMegaExplosion();
-            lastNotes.add("★ HUYỀN THOẠI 1%! NHẬN QUYỂN SÁCH PHÉP! ★");
         }
         return item;
     }
@@ -830,10 +836,14 @@ public class GachaSystem {
         return ImageHelper.getOrLoadImage(DIR + name);
     }
 
+    private BufferedImage imgAnyExt(String baseName) {
+        return ImageHelper.getOrLoadAnyExt(DIR + baseName);
+    }
+
     private void drawImageButton(Graphics2D g2, String file, Rectangle r, Color fallback, String label) {
         BufferedImage im = img(file);
         if (im == null && file.endsWith(".png")) {
-            im = img(file.replace(".png", ".jpg"));
+            im = imgAnyExt(file.substring(0, file.length() - 4));
         }
         if (im != null) {
             g2.drawImage(im, r.x, r.y, r.width, r.height, null);
@@ -855,15 +865,6 @@ public class GachaSystem {
         g2.drawRoundRect(r.x, r.y, r.width, r.height, 12, 12);
 
         g2.setStroke(oldStroke);
-        drawCentered(g2, label, r, new Font("Arial", Font.BOLD, 14), new Color(245, 245, 250));
-    }
-
-    private void drawCentered(Graphics2D g2, String text, Rectangle r, Font font, Color color) {
-        g2.setFont(font);
-        g2.setColor(color);
-        FontMetrics fm = g2.getFontMetrics();
-        int tx = r.x + (r.width - fm.stringWidth(text)) / 2;
-        int ty = r.y + (r.height - fm.getHeight()) / 2 + fm.getAscent();
-        g2.drawString(text, tx, ty);
+        LuminaTheme.drawCenteredText(g2, label, r, new Font("Arial", Font.BOLD, 14), new Color(245, 245, 250));
     }
 }

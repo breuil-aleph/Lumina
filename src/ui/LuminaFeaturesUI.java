@@ -1,7 +1,10 @@
 package ui;
 
 import audio.SoundManager;
+import core.AssetPaths;
 import core.GamePanel;
+import data.AvatarType;
+import data.ElementType;
 import map.ImageHelper;
 import state.PlayState;
 
@@ -24,8 +27,24 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Random;
 
+/*
+ * =============================================================================
+ * LỚP: LuminaFeaturesUI (Bộ tính năng tương tác & Hiệu ứng nâng cao của Lumina)
+ * -----------------------------------------------------------------------------
+ * - Vai trò trong game: Biến khu vườn trở nên sống động với 5 tính năng lớn:
+ *     (1) Nền vũ trụ động (tinh vân, hành tinh, thiên thạch, sao băng);
+ *     (2) Tinh Hoa Rơi (Spirit Orb) xuất hiện ngẫu nhiên để bấm nhặt thưởng;
+ *     (3) Thanh Bùng Nổ Linh Khí (Fever): tích 10 điểm -> nhân đôi x2 năng lượng 30s;
+ *     (4) Hiệu ứng ăn mừng mốc 5 / 10 / 15 cây trên từng hòn đảo;
+ *     (5) Cột 5 nút dịch chuyển nhanh camera tới từng đảo.
+ * - Điểm sáng OOP: Đơn trách nhiệm (SRP) & đồng bộ 100% bảng màu/tên đảo qua
+ *   ElementType — loại bỏ hoàn toàn các mảng màu hardcode trùng lặp.
+ * - Thứ tự đọc tiếp theo: Mở ui/CutsceneRenderer.java để xem cơ chế cutscene mở đảo
+ *   và chuỗi Ending hồi sinh Đền Thờ.
+ * =============================================================================
+ */
 public class LuminaFeaturesUI {
-    private static final String DIR = "res/ui/features/";
+    private static final String DIR = AssetPaths.DIR_UI_FEATURES;
     private final Random random = new Random();
 
     // 1. Vũ trụ sống động
@@ -118,9 +137,9 @@ public class LuminaFeaturesUI {
             r.tint = rockTints[i % rockTints.length];
             spaceRocks.add(r);
         }
-        milestoneBannerImg = loadImg(DIR + "milestone_banner");
-        fever10PopupImg    = loadImg(DIR + "fever_10_popup");
-        feverGuideImg      = loadImg(DIR + "fever_guide");
+        milestoneBannerImg = ImageHelper.getOrLoadAnyExt(DIR + "milestone_banner");
+        fever10PopupImg    = ImageHelper.getOrLoadAnyExt(DIR + "fever_10_popup");
+        feverGuideImg      = ImageHelper.getOrLoadAnyExt(DIR + "fever_guide");
         for (int i = 0; i < bgStars.length; i++) {
             bgStars[i][0] = PlayState.MAP_BOUND_LEFT + random.nextDouble() * PlayState.MAP_TOTAL_WIDTH;
             bgStars[i][1] = PlayState.MAP_BOUND_TOP + random.nextDouble() * PlayState.MAP_TOTAL_HEIGHT;
@@ -128,10 +147,10 @@ public class LuminaFeaturesUI {
             bgStars[i][3] = random.nextDouble() * Math.PI * 2;
         }
 
-        nebulaImg = ImageHelper.getOrLoadImage("res/general/nebula_layer.png");
-        shootingStarImg = ImageHelper.getOrLoadImage("res/general/shooting_star.png");
+        nebulaImg = ImageHelper.getOrLoadImage(AssetPaths.NEBULA_LAYER);
+        shootingStarImg = ImageHelper.getOrLoadImage(AssetPaths.SHOOTING_STAR);
         for (int i = 0; i < 3; i++) {
-            planetImgs[i] = ImageHelper.getOrLoadImage("res/general/planet_" + (i + 1) + ".png");
+            planetImgs[i] = ImageHelper.getOrLoadImage(AssetPaths.planet(i + 1));
         }
 
         String[] navNames = { "nav_temple", "nav_fire", "nav_water", "nav_thunder", "nav_wind" };
@@ -146,46 +165,26 @@ public class LuminaFeaturesUI {
 
         for (int i = 0; i < 5; i++) {
             navIslandBtns[i] = new Rectangle(navX, navStartY + i * navStepY, navSize, navSize);
-            navIslandImgs[i] = loadImg(DIR + navNames[i]);
+            navIslandImgs[i] = ImageHelper.getOrLoadAnyExt(DIR + navNames[i]);
         }
 
         int[] stages = { 0, 2, 4, 6, 8, 10 };
         for (int i = 0; i < stages.length; i++) {
-            feverStageImgs[i] = loadImg(DIR + "fever_" + stages[i]);
+            feverStageImgs[i] = ImageHelper.getOrLoadAnyExt(DIR + "fever_" + stages[i]);
         }
 
         for (int i = 1; i <= 4; i++) {
-            orbImgs[i] = loadImg(DIR + "orb_" + i);
+            orbImgs[i] = ImageHelper.getOrLoadAnyExt(DIR + "orb_" + i);
         }
-
-        milestoneBannerImg = loadImg(DIR + "milestone_banner");
-        fever10PopupImg    = loadImg(DIR + "fever_10_popup");
     }
 
-    private BufferedImage loadImg(String base) {
-        BufferedImage im = ImageHelper.getOrLoadImage(base + ".png");
-        if (im == null) im = ImageHelper.getOrLoadImage(base + ".jpg");
-        return im;
-    }
-
-    public static double getAvatarEnergyMultiplier(String avatarId, int elementId) {
-        if ("lumi".equals(avatarId)) return 1.12;
-        if ("fire_spirit".equals(avatarId) && elementId == 1) return 1.30;
-        if ("aqua_spirit".equals(avatarId) && elementId == 2) return 1.30;
-        if ("terra_guard".equals(avatarId) && elementId == 3) return 1.30;
-        if ("zephyr".equals(avatarId) && elementId == 4) return 1.30;
-        if ("sage_ancient".equals(avatarId)) return 1.20;
-        return 1.0;
-    }
+    // === CƠ CHẾ BÙNG NỔ LINH KHÍ (FEVER x2 SẢN LƯỢNG TRONG 30 GIÂY) ===
 
     public double getFeverMultiplier() {
         return feverActive ? 2.0 : 1.0;
     }
 
-    public boolean isFeverActive() {
-        return feverActive;
-    }
-
+    /** Cộng điểm tích lũy Fever (0 -> 10); khi đầy tự kích hoạt x2 năng lượng toàn khu vườn trong 30 giây. */
     public void addFeverCharge(int amount) {
         if (feverActive) return;
         feverCharge += amount;
@@ -219,37 +218,38 @@ public class LuminaFeaturesUI {
         this.milestoneIsFever10 = false;
     }
 
+    // === KIỂM TRA MỐC PHÁT TRIỂN ĐẢO (5 / 10 / 15 CÂY) ===
+
     public void checkIslandMilestone(int islandId, int newPlantCount) {
-        String[] names = { "", "Đảo Lửa", "Đảo Nước", "Đảo Đất", "Đảo Gió" };
-        Color[] cols = {
-            Color.WHITE, new Color(255, 145, 75), new Color(85, 200, 255),
-            new Color(205, 145, 255), new Color(95, 250, 185)
-        };
+        String islandName = ElementType.getIslandNameById(islandId, "Đảo " + islandId);
+        Color elemColor = ElementType.getPrimaryColorById(islandId, Color.WHITE);
         if (newPlantCount == 5) {
             islandRevivals.removeIf(a -> a.islandId == islandId);
             islandRevivals.add(new IslandRevivalAnim(islandId, System.currentTimeMillis()));
             triggerMilestoneBanner(
-                    names[islandId].toUpperCase() + " ĐÃ HỒI SINH (5/15 CÂY)!",
+                    islandName.toUpperCase() + " ĐÃ HỒI SINH (5/15 CÂY)!",
                     "Vùng đất khô cằn đang thức tỉnh sức sống suốt!",
-                    cols[islandId]
+                    elemColor
             );
             SoundManager.playBoom();
         } else if (newPlantCount == 10) {
             triggerMilestoneBanner(
-                    names[islandId].toUpperCase() + " THỨC TỈNH 50% HIỆU ỨNG (10/15 CÂY)!",
+                    islandName.toUpperCase() + " THỨC TỈNH 50% HIỆU ỨNG (10/15 CÂY)!",
                     "Linh khí nguyên tố đang lan tỏa khắp hòn đảo (+7% sản lượng)!",
-                    cols[islandId]
+                    elemColor
             );
             SoundManager.playBoom();
         } else if (newPlantCount == 15) {
             triggerMilestoneBanner(
-                    names[islandId].toUpperCase() + " ĐẠT TRẠNG THÁI HOÀN MỸ (15/15 CÂY)!",
+                    islandName.toUpperCase() + " ĐẠT TRẠNG THÁI HOÀN MỸ (15/15 CÂY)!",
                     "Mở khóa 100% hiệu ứng nguyên tố & truyền linh lực về Đền Thần (+15% sản lượng)!",
-                    cols[islandId]
+                    elemColor
             );
             SoundManager.playBoom();
         }
     }
+
+    // === CẬP NHẬT TRẠNG THÁI VŨ TRỤ, TINH HOA RƠI & FEVER ===
 
     public void update(long now, PlayState playState) {
         if (feverActive && now >= feverEndMs) {
@@ -310,7 +310,7 @@ public class LuminaFeaturesUI {
             }
         }
 
-        if (playState != null && "sage_ancient".equals(playState.getActiveAvatarId()) && !activeOrbs.isEmpty()) {
+        if (playState != null && AvatarType.fromIdOrDefault(playState.getActiveAvatarId()).autoCollectsOrbs() && !activeOrbs.isEmpty()) {
             SpiritOrb orb = activeOrbs.remove(0);
             collectOrb(orb, playState);
         }
@@ -318,16 +318,18 @@ public class LuminaFeaturesUI {
 
     public void spawnFloatingGain(double worldX, double worldY, double amount, int elementId) {
         if (floatingTexts.size() > 28) return;
-        Color[] cols = { Color.WHITE, new Color(255, 145, 85), new Color(95, 205, 255), new Color(215, 155, 255), new Color(105, 250, 185) };
+        Color elemColor = ElementType.getPrimaryColorById(elementId, Color.WHITE);
         FloatingText ft = new FloatingText();
         ft.worldX = worldX + (random.nextDouble() - 0.5) * 60;
         ft.worldY = worldY - 40;
         ft.vy = 2.2;
         ft.life = ft.maxLife = 1.25;
         ft.text = String.format("+%.1f NL", amount);
-        ft.color = feverActive ? new Color(255, 235, 95) : cols[elementId];
+        ft.color = feverActive ? new Color(255, 235, 95) : elemColor;
         floatingTexts.add(ft);
     }
+
+    // === VẼ NỀN VŨ TRỤ, HÀO QUANG ĐẢO & THỰC THỂ THẾ GIỚI ===
 
     public void drawCosmicBackdrop(Graphics2D g2) {
         double sec = System.currentTimeMillis() / 1000.0;
@@ -538,12 +540,7 @@ public class LuminaFeaturesUI {
         Paint oldPaint = g2.getPaint();
         Stroke oldStroke = g2.getStroke();
 
-        Color elemCol = switch (islandId) {
-            case 1 -> new Color(255, 130, 55);
-            case 2 -> new Color(80, 195, 255);
-            case 3 -> new Color(195, 120, 255);
-            default -> new Color(90, 250, 185);
-        };
+        Color elemCol = ElementType.getPrimaryColorById(islandId, Color.WHITE);
 
         // Tìm hiệu ứng chuyển tiếp 5 giây nếu đang chạy cho đảo này
         IslandRevivalAnim activeRevival = null;
@@ -699,12 +696,7 @@ public class LuminaFeaturesUI {
             int oy = (int) orb.worldY + bob;
             int size = 140;
 
-            Color c = switch (orb.islandId) {
-                case 1 -> new Color(255, 130, 50);
-                case 2 -> new Color(80, 195, 255);
-                case 3 -> new Color(195, 120, 255);
-                default -> new Color(90, 250, 185);
-            };
+            Color c = ElementType.getPrimaryColorById(orb.islandId, Color.WHITE);
 
             int pulseR = (int) (size * (1.05 + 0.12 * Math.sin(sec * 5.0 + orb.spawnTimeSec)));
             g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.65f));
@@ -750,14 +742,12 @@ public class LuminaFeaturesUI {
         g2.setComposite(oldComp);
     }
 
+    // === VẼ OVERLAY TĨNH (THANH FEVER, DỊCH CHUYỂN NHANH, BANNER MỐC CÂY) ===
+
     public void drawStaticOverlays(Graphics2D g2, PlayState playState, int mouseX, int mouseY) {
         drawFeverBar(g2);
 
-        String[] shortNames = { "ĐỀN", "LỬA", "NƯỚC", "ĐẤT", "GIÓ" };
-        Color[] elemCols = {
-            new Color(255, 215, 100), new Color(255, 120, 70),
-            new Color(80, 185, 255), new Color(195, 130, 255), new Color(90, 240, 175)
-        };
+        Color templeColor = new Color(255, 215, 100);
         for (int i = 0; i < 5; i++) {
             Rectangle r = navIslandBtns[i];
             boolean unlocked = playState.isIslandUnlocked(i);
@@ -768,13 +758,15 @@ public class LuminaFeaturesUI {
             if (navIslandImgs[i] != null) {
                 g2.drawImage(navIslandImgs[i], dr.x, dr.y, dr.width, dr.height, null);
             } else {
+                String shortName = ElementType.getDisplayNameById(i, "ĐỀN").toUpperCase();
+                Color navColor = ElementType.getPrimaryColorById(i, templeColor);
                 g2.setColor(unlocked ? new Color(18, 32, 46, 225) : new Color(22, 24, 30, 190));
                 g2.fillOval(dr.x, dr.y, dr.width, dr.height);
-                g2.setColor(unlocked ? elemCols[i] : Color.GRAY);
+                g2.setColor(unlocked ? navColor : Color.GRAY);
                 g2.drawOval(dr.x, dr.y, dr.width, dr.height);
                 g2.setFont(new Font("Arial", Font.BOLD, 12));
                 FontMetrics fm = g2.getFontMetrics();
-                g2.drawString(shortNames[i], dr.x + (dr.width - fm.stringWidth(shortNames[i])) / 2,
+                g2.drawString(shortName, dr.x + (dr.width - fm.stringWidth(shortName)) / 2,
                         dr.y + (dr.height - fm.getHeight()) / 2 + fm.getAscent());
             }
         }
@@ -998,6 +990,8 @@ public class LuminaFeaturesUI {
 
         g2.setComposite(oldComp);
     }
+
+    // === XỬ LÝ TƯƠNG TÁC CHUỘT (FEVER, NAV ĐẢO, NHẶT TINH HOA RƠI) ===
 
     public boolean handleMousePressed(int x, int y, PlayState ps) {
         if (feverGuideOpen) {

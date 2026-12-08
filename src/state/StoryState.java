@@ -1,6 +1,8 @@
 package state;
 
+import core.AssetPaths;
 import map.ImageHelper;
+import ui.LuminaTheme;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Font;
@@ -10,9 +12,19 @@ import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
-import java.util.ArrayList;
-import java.util.List;
 
+/*
+ * =============================================================================
+ * LỚP: StoryState (Màn hình dẫn chuyện mở đầu 5 cảnh khi bấm New Game)
+ * -----------------------------------------------------------------------------
+ * - Vai trò trong game: Kể lại truyền thuyết Cây Thần bị phong ấn và giao nhiệm vụ
+ *   cho người chơi qua 5 tranh minh họa cùng 6 câu thoại (có nút SKIP >> góc phải
+ *   để vào thẳng khu vườn).
+ * - Điểm sáng OOP: Kế thừa GameState; tách riêng dữ liệu lời thoại/cảnh (dialogues,
+ *   dialogueSceneMap) khỏi logic vẽ để dễ chỉnh sửa kịch bản mà không đụng code đồ họa.
+ * - Thứ tự đọc tiếp theo: Mở state/PlayState.java — "bộ não trung tâm" của toàn bộ gameplay.
+ * =============================================================================
+ */
 public class StoryState extends GameState {
     private Rectangle btnSkip;
 
@@ -33,11 +45,8 @@ public class StoryState extends GameState {
     public void init() {
         btnSkip = new Rectangle(680, 18, 96, 34);
 
-        dialogueBoxImg = ImageHelper.getOrLoadImage("res/story/dialogue_box.png");
-        if (dialogueBoxImg == null) dialogueBoxImg = ImageHelper.getOrLoadImage("res/story/dialogue_box.jpg");
-
-        nameplateImg = ImageHelper.getOrLoadImage("res/story/nameplate.png");
-        if (nameplateImg == null) nameplateImg = ImageHelper.getOrLoadImage("res/story/nameplate.jpg");
+        dialogueBoxImg = ImageHelper.getOrLoadAnyExt(AssetPaths.STORY_DIALOGUE_BOX);
+        nameplateImg = ImageHelper.getOrLoadAnyExt(AssetPaths.STORY_NAMEPLATE);
 
         dialogues = new String[][] {
             {
@@ -69,11 +78,11 @@ public class StoryState extends GameState {
         dialogueSceneMap = new int[] { 0, 1, 2, 3, 3, 4 };
 
         scenePaths = new String[] {
-            "res/story/scene1.jpg",
-            "res/story/scene2.jpg",
-            "res/story/scene3.jpg",
-            "res/story/scene4.jpg",
-            "res/story/scene5.jpg"
+            AssetPaths.storyScene(1),
+            AssetPaths.storyScene(2),
+            AssetPaths.storyScene(3),
+            AssetPaths.storyScene(4),
+            AssetPaths.storyScene(5)
         };
 
         sceneImages = new BufferedImage[scenePaths.length];
@@ -84,6 +93,8 @@ public class StoryState extends GameState {
 
     @Override
     public void update() {}
+
+    // === VẼ CẢNH MINH HỌA, HỘP THOẠI & THẺ TÊN ===
 
     @Override
     public void draw(Graphics2D g2) {
@@ -161,40 +172,13 @@ public class StoryState extends GameState {
         String text = dialogues[currentDialogueIndex][1];
         Font textFont = new Font("SansSerif", Font.PLAIN, 16);
         g2.setFont(textFont);
-        g2.setColor(new Color(242, 246, 255));
-        drawWrappedText(g2, text, boxX + 32, boxY + 46, boxW - 64, 25);
+        LuminaTheme.drawWrappedTextPlain(g2, text, boxX + 32, boxY + 46, boxW - 64, 25, new Color(242, 246, 255));
 
         g2.setFont(new Font("SansSerif", Font.ITALIC, 12));
         g2.setColor(new Color(185, 198, 220));
         String hint = "Click chuột bất kỳ để tiếp tục (" + (currentDialogueIndex + 1) + "/" + dialogues.length + ")  >>";
         FontMetrics hintFm = g2.getFontMetrics();
         g2.drawString(hint, boxX + boxW - hintFm.stringWidth(hint) - 26, boxY + boxH - 16);
-    }
-
-    private void drawWrappedText(Graphics2D g2, String text, int x, int y, int maxWidth, int lineHeight) {
-        FontMetrics fm = g2.getFontMetrics();
-        String[] words = text.split(" ");
-        List<String> lines = new ArrayList<>();
-        StringBuilder currentLine = new StringBuilder();
-
-        for (String word : words) {
-            String test = currentLine.length() == 0 ? word : currentLine + " " + word;
-            if (fm.stringWidth(test) > maxWidth && currentLine.length() > 0) {
-                lines.add(currentLine.toString());
-                currentLine = new StringBuilder(word);
-            } else {
-                currentLine = new StringBuilder(test);
-            }
-        }
-        if (currentLine.length() > 0) {
-            lines.add(currentLine.toString());
-        }
-
-        int drawY = y;
-        for (String line : lines) {
-            g2.drawString(line, x, drawY);
-            drawY += lineHeight;
-        }
     }
 
     private void enterGame() {

@@ -1,7 +1,9 @@
 package state;
 
 import audio.SoundManager;
+import core.AssetPaths;
 import map.ImageHelper;
+import ui.LuminaTheme;
 
 import java.awt.AlphaComposite;
 import java.awt.Color;
@@ -14,6 +16,7 @@ import java.awt.RenderingHints;
 import java.awt.geom.AffineTransform;
 import java.awt.geom.Point2D;
 import java.awt.image.BufferedImage;
+import java.io.File;
 import java.io.InputStream;
 import java.net.URL;
 import java.util.ArrayList;
@@ -21,6 +24,18 @@ import java.util.Random;
 import javax.imageio.ImageIO;
 import javax.swing.ImageIcon;
 
+/*
+ * =============================================================================
+ * LỚP: IntroState (Màn hình mở đầu 3 pha khi vừa bật ứng dụng)
+ * -----------------------------------------------------------------------------
+ * - Vai trò trong game: Là màn hình đầu tiên người chơi nhìn thấy — chiếu lần lượt
+ *   (1) Tiêu đề game Lumina, (2) Logo nhóm cùng 4 linh vật bay quanh quỹ đạo elip,
+ *   (3) Hiệu ứng tối dần rồi tự động chuyển sang Menu chính (hoặc bấm chuột để bỏ qua).
+ * - Điểm sáng OOP: Kế thừa GameState và tự đóng gói máy trạng thái mini (phase 0/1/2)
+ *   cùng lớp nội bộ MagicSparkle cho 35 hạt sáng bay lên.
+ * - Thứ tự đọc tiếp theo: Mở state/MenuState.java để xem màn hình Menu chính.
+ * =============================================================================
+ */
 public class IntroState extends GameState {
     private Image bgGif;
     private BufferedImage gameTitleImg;
@@ -78,9 +93,14 @@ public class IntroState extends GameState {
         SoundManager.playMenuBgm();
 
         try {
-            URL gifUrl = getClass().getResource("/intro/bg_intro.gif");
-            if (gifUrl != null) {
-                bgGif = new ImageIcon(gifUrl).getImage();
+            File gifFile = new File(AssetPaths.INTRO_BG_GIF);
+            if (gifFile.exists()) {
+                bgGif = new ImageIcon(gifFile.getPath()).getImage();
+            } else {
+                URL gifUrl = getClass().getResource("/scenes/intro/bg_intro.gif");
+                if (gifUrl != null) {
+                    bgGif = new ImageIcon(gifUrl).getImage();
+                }
             }
         } catch (Exception ignored) {}
 
@@ -103,18 +123,19 @@ public class IntroState extends GameState {
     }
 
     private BufferedImage loadIntroImage(String baseName) {
-        BufferedImage img = ImageHelper.getOrLoadImage("res/intro/" + baseName + ".png");
-        if (img == null) img = ImageHelper.getOrLoadImage("res/intro/" + baseName + ".jpg");
+        BufferedImage img = ImageHelper.getOrLoadAnyExt(AssetPaths.DIR_SCENES_INTRO + baseName);
         if (img != null) return img;
 
         String[] exts = { ".png", ".jpg" };
         for (String ext : exts) {
-            try (InputStream is = getClass().getResourceAsStream("/intro/" + baseName + ext)) {
+            try (InputStream is = getClass().getResourceAsStream("/scenes/intro/" + baseName + ext)) {
                 if (is != null) return ImageIO.read(is);
             } catch (Exception ignored) {}
         }
         return null;
     }
+
+    // === CẬP NHẬT HOẠT ẢNH 3 PHA (TITLE -> TEAM -> FADE OUT) ===
 
     @Override
     public void update() {
@@ -199,6 +220,8 @@ public class IntroState extends GameState {
             float combinedTeamAlpha = teamAlpha * globalAlpha;
             g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, combinedTeamAlpha));
 
+            // Quỹ đạo elip: x = centerX + cos(góc) * radiusX, y = centerY + sin(góc) * radiusY
+            // Cộng thêm (i * PI/2) để 4 linh vật cách đều nhau đúng 90 độ trên quỹ đạo
             for (int i = 0; i < 4; i++) {
                 double currentAngle = cowOrbitAngle + (i * Math.PI / 2.0);
                 double cowX = centerX + Math.cos(currentAngle) * radiusX;
@@ -210,13 +233,13 @@ public class IntroState extends GameState {
                 drawCenteredImageFit(g2, teamLogoImg, 440, 220, (int) (centerY + floatY));
             } else {
                 drawGlowingFallbackTitle(g2, "BÒ BIẾT BAY", (int) (centerY + floatY));
-                drawCenteredText(g2, "Nhóm 21", new Font("Arial", Font.BOLD, 18),
+                LuminaTheme.drawCenteredText(g2, "Nhóm 21", new Font("Arial", Font.BOLD, 18),
                         new Color(215, 235, 255), (int) (centerY + 45 + floatY));
             }
         }
 
         g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.6f * globalAlpha));
-        drawCenteredText(g2, "Click chuột để tiếp tục...", new Font("Arial", Font.PLAIN, 13),
+        LuminaTheme.drawCenteredText(g2, "Click chuột để tiếp tục...", new Font("Arial", Font.PLAIN, 13),
                 Color.LIGHT_GRAY, 565);
 
         g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 1.0f));
@@ -309,14 +332,6 @@ public class IntroState extends GameState {
         g2.setTransform(oldTx);
         g2.setPaint(oldPaint);
         g2.setComposite(oldComp);
-    }
-
-    private void drawCenteredText(Graphics2D g2, String text, Font font, Color color, int y) {
-        g2.setFont(font);
-        g2.setColor(color);
-        FontMetrics fm = g2.getFontMetrics();
-        int x = (800 - fm.stringWidth(text)) / 2;
-        g2.drawString(text, x, y);
     }
 
     @Override

@@ -1,10 +1,24 @@
 package map;
 
+import core.AssetPaths;
 import state.PlayState;
 import java.awt.Color;
+import java.awt.Font;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 
+/*
+ * =============================================================================
+ * LỚP: TempleArea (Đảo 0 — Đền Thờ Trung Tâm & Hiệu ứng Hồi Sinh 5 Bước Ending)
+ * -----------------------------------------------------------------------------
+ * - Vai trò trong game: Là trung tâm của cả thế giới Lumina, nơi Cây Thần đang
+ *   ngủ yên. Khi người chơi nhận được Sách Thánh và kích hoạt Ending, lớp này sẽ
+ *   tạo hiệu ứng chuyển mờ dần (cross-fade) qua 5 trạng thái hồi sinh rực rỡ.
+ * - Điểm sáng OOP: Kế thừa MapArea và ghi đè isPlantable() trả về false (cấm
+ *   trồng cây tại khu vực đền thờ), đồng thời bổ sung hàm chuyên biệt drawSteppedTemple().
+ * - Thứ tự đọc tiếp theo: Mở map/FireArea.java để xem hòn đảo nguyên tố đầu tiên.
+ * =============================================================================
+ */
 public class TempleArea extends MapArea {
     public static final int ISLAND_ID = 0;
     public static final int SIZE = PlayState.TEMPLE_SIZE; // 8x8 ô[cite: 3]
@@ -36,28 +50,26 @@ public class TempleArea extends MapArea {
 
     private BufferedImage islandBgImg;
     private BufferedImage worldTreeImg;
-    private BufferedImage[] endingTempleImgs = new BufferedImage[5];
-    private boolean isEnding = false;
-    private boolean hideWorldTree = false;
+    private final BufferedImage[] endingTempleImgs = new BufferedImage[5];
+
     public TempleArea() {
-        super(false);
+        super(ISLAND_ID, false);
         loadImages();
     }
 
     @Override
     public void loadImages() {
-        islandBgImg = ImageHelper.loadImage("res/map0/temple_island.png");
-        if (islandBgImg == null) islandBgImg = ImageHelper.loadImage("res/temple/temple_island.png");
+        islandBgImg = ImageHelper.loadImage(AssetPaths.TEMPLE_ISLAND);
         for (int i = 0; i < 5; i++) {
-            endingTempleImgs[i] = ImageHelper.loadImage("res/map0/temple_end" + (i + 1) + ".png");
+            endingTempleImgs[i] = ImageHelper.loadImage(AssetPaths.templeEnd(i + 1));
         }
-        worldTreeImg = ImageHelper.loadImage("res/map0/world_tree.png");
-        if (worldTreeImg == null) worldTreeImg = ImageHelper.loadImage("res/temple/world_tree.png");
+        worldTreeImg = ImageHelper.loadImage(AssetPaths.TEMPLE_WORLD_TREE);
     }
+
+    // === VẼ NỀN ĐỀN THỜ & HIỆU ỨNG CROSS-FADE 5 GIAI ĐOẠN ENDING ===
 
     @Override
     public void drawTiles(Graphics2D g2) {
-        this.hideWorldTree = false;
         int centerX = ImageHelper.getIslandCenterX(ISLAND_ID);
         int centerY = ImageHelper.getIslandCenterY(ISLAND_ID);
 
@@ -80,8 +92,6 @@ public class TempleArea extends MapArea {
      * Vẽ hiệu ứng chuyển mờ dần (cross-fade) qua 5 ảnh ngôi đền đồng bộ với Ending
      */
     public void drawSteppedTemple(Graphics2D g2, int stepIndex, long stepChangedAt) {
-        this.hideWorldTree = (stepIndex >= 0); // Bắt đầu từ end1 trở đi thì ẩn cây thế giới cũ
-
         int centerX = ImageHelper.getIslandCenterX(ISLAND_ID);
         int centerY = ImageHelper.getIslandCenterY(ISLAND_ID);
 
@@ -153,6 +163,19 @@ public class TempleArea extends MapArea {
         int treeY = rootBaseY - treeH;
 
         g2.drawImage(worldTreeImg, treeX, treeY, treeW, treeH, null);
+    }
+
+    public void drawLabel(Graphics2D g2, boolean revived) {
+        String text = revived
+                ? "ĐỀN THỜ TRUNG TÂM [ĐÃ HỒI SINH]"
+                : "ĐỀN THỜ TRUNG TÂM [NIÊM PHONG]";
+        int x = PlayState.TEMPLE_CENTER_X;
+        int y = PlayState.TEMPLE_CENTER_Y + 520;
+        g2.setFont(new Font("Arial", Font.BOLD, 28));
+        g2.setColor(Color.BLACK);
+        g2.drawString(text, x - 180 + 2, y + 2);
+        g2.setColor(new Color(255, 215, 0));
+        g2.drawString(text, x - 180, y);
     }
 
     @Override

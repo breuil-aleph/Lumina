@@ -1,30 +1,38 @@
 package map;
 
+import core.AssetPaths;
+import data.ElementType;
 import state.PlayState;
 import java.awt.Color;
 import java.awt.Graphics2D;
-import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 
+/*
+ * =============================================================================
+ * LỚP: WaterArea (Đảo 2 — Băng Tuyết Đảo, mở khóa tại Gacha Banner 1)
+ * -----------------------------------------------------------------------------
+ * - Vai trò trong game: Hòn đảo nguyên tố Nước nằm ở góc Đông Bắc với khung cảnh
+ *   mùa đông tuyết rơi và cỗ xe tuần lộc bay trên không trung.
+ * - Điểm sáng OOP: Minh họa đẹp cho mẫu Kết hợp (Composition) song song với Kế thừa
+ *   (MapArea): thay vì nhét hàng trăm dòng code tuyết rơi & tuần lộc vào đây,
+ *   WaterArea tách sang lớp chuyên trách WinterEffectsManager để giữ file gọn gàng.
+ * - Thứ tự đọc tiếp theo: Mở map/WinterEffectsManager.java để xem chi tiết hiệu ứng
+ *   tuyết rơi, người tuyết và hoạt ảnh sprite-sheet 6 frame của tuần lộc.
+ * =============================================================================
+ */
 public class WaterArea extends MapArea {
-    public static final int ISLAND_ID = 2;
+    public static final int ISLAND_ID = ElementType.WATER.getId();
     public static final int SIZE = PlayState.ISLAND_SIZE;
 
     // --- Ảnh nền tĩnh của Đảo Băng ---
     private BufferedImage islandImg;
-
-    private BufferedImage plantLv1Img;
-    private BufferedImage plantLv2Img;
-    private BufferedImage plantLv3Img;
-
-    private double swayTimer = 0;
-    private WinterEffectsManager effectsManager;
+    private final WinterEffectsManager effectsManager;
 
     public static final int MAP2_WIDTH  = 13 * PlayState.TILE_W;
     public static final int MAP2_HEIGHT = 17 * PlayState.TILE_H;
 
     public WaterArea() {
-        super(false);
+        super(ISLAND_ID, false);
         loadImages();
 
         int centerX = ImageHelper.getIslandCenterX(ISLAND_ID);
@@ -34,12 +42,7 @@ public class WaterArea extends MapArea {
 
     @Override
     public void loadImages() {
-        islandImg = ImageHelper.loadImage("res/map2/map2_island.png");
-
-        // Load ảnh cây trồng
-        plantLv1Img = ImageHelper.loadImage("res/map2/plant_lv1.png");
-        plantLv2Img = ImageHelper.loadImage("res/map2/plant_lv2.png");
-        plantLv3Img = ImageHelper.loadImage("res/map2/plant_lv3.png");
+        islandImg = ImageHelper.loadImage(AssetPaths.WATER_ISLAND);
     }
 
     @Override
@@ -60,8 +63,6 @@ public class WaterArea extends MapArea {
 
     @Override
     public void drawObjects(Graphics2D g2) {
-        swayTimer += 0.04;
-
         // Vẽ hiệu ứng mùa đông (tuyết rơi, người tuyết, tuần lộc)
         if (effectsManager != null) {
             effectsManager.update();
@@ -72,6 +73,16 @@ public class WaterArea extends MapArea {
     private static final int[][] BLOCKED_TILES = {
         {9, 2}, {9, 3}, {9, 4}, {9, 5}
     };
+
+    @Override
+    public int getBarrenDrawWidth() {
+        return MAP2_WIDTH;
+    }
+
+    @Override
+    public int getBarrenDrawHeight() {
+        return MAP2_HEIGHT;
+    }
 
     @Override
     public boolean isPlantable(int r, int c) {
@@ -89,20 +100,4 @@ public class WaterArea extends MapArea {
 
         return true;
     }
-    public void drawSwayingPlant(Graphics2D g2, BufferedImage plantImg, int x, int y) {
-        if (plantImg == null) return;
-
-        double angleInDegrees = Math.sin(swayTimer) * 4.0;
-        double pivotX = x + plantImg.getWidth() / 2.0;
-        double pivotY = y + plantImg.getHeight();
-
-        AffineTransform oldTransform = g2.getTransform();
-        g2.rotate(Math.toRadians(angleInDegrees), pivotX, pivotY);
-        g2.drawImage(plantImg, x, y, null);
-        g2.setTransform(oldTransform);
-    }
-
-    public BufferedImage getPlantLv1Img() { return plantLv1Img; }
-    public BufferedImage getPlantLv2Img() { return plantLv2Img; }
-    public BufferedImage getPlantLv3Img() { return plantLv3Img; }
 }

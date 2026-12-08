@@ -1,11 +1,28 @@
 package map;
 
-import java.awt.*;
+import core.AssetPaths;
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.Graphics2D;
 import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.List;
 
+/*
+ * =============================================================================
+ * LỚP: WinterEffectsManager (Đạo diễn hiệu ứng mùa đông của Đảo Nước)
+ * -----------------------------------------------------------------------------
+ * - Vai trò trong game: Tạo sức sống cho Băng Tuyết Đảo bằng 3 yếu tố chuyển động
+ *   độc lập: 35 bông tuyết rơi xoay tròn, 2 người tuyết đi dạo qua lại và cỗ xe
+ *   tuần lộc bay nhấp nhô theo sóng sin kèm vệt bụi sao băng giá.
+ * - Điểm sáng OOP: Đơn trách nhiệm (SRP) & Đóng gói gọn bằng các lớp tĩnh nội bộ
+ *   (private static class Snowflake, Snowman, ReindeerSleigh) để không lộ chi tiết
+ *   ra bên ngoài package map.
+ * - Thứ tự đọc tiếp theo: Mở map/ThunderArea.java để xem cách vẽ tia sét phân nhánh
+ *   và lớp overlay bay trên ngọn cây.
+ * =============================================================================
+ */
 public class WinterEffectsManager {
     private List<Snowflake> snowflakes = new ArrayList<>();
     private List<Snowman> snowmen = new ArrayList<>();
@@ -27,7 +44,7 @@ public class WinterEffectsManager {
         snowmen.add(new Snowman(centerX - 120, centerY - 50));
         snowmen.add(new Snowman(centerX + 80, centerY + 30));
 
-        sleigh = new ReindeerSleigh(centerX - width / 2, centerY - height / 2 - 40, width);
+        sleigh = new ReindeerSleigh(centerX - width / 2, centerY - height / 2 - 40);
     }
 
     public void update() {
@@ -68,7 +85,7 @@ public class WinterEffectsManager {
             
             // Nạp ảnh bông tuyết (chỉ load 1 lần dùng chung)
             if (snowImg == null) {
-                snowImg = ImageHelper.loadImage("res/map2/bongtuyet.png");
+                snowImg = ImageHelper.loadImage(AssetPaths.WATER_SNOWFLAKE);
             }
             reset();
         }
@@ -157,12 +174,12 @@ public class WinterEffectsManager {
         private BufferedImage[] frames;
         private final List<FrostSparkle> trailSparkles = new ArrayList<>();
 
-        public ReindeerSleigh(double startX, double startY, int width) {
+        public ReindeerSleigh(double startX, double startY) {
             this.x = startX;
             this.y = startY;
             this.baseY = startY;
 
-            BufferedImage sheet = ImageHelper.loadImage("res/map2/tuanloc_sheet.png");
+            BufferedImage sheet = ImageHelper.loadImage(AssetPaths.WATER_REINDEER_SHEET);
             if (sheet != null) {
                 frames = new BufferedImage[FRAME_COUNT];
                 int fw = sheet.getWidth() / FRAME_COUNT;
@@ -171,13 +188,14 @@ public class WinterEffectsManager {
                     frames[i] = sheet.getSubimage(i * fw, 0, fw, fh);
                 }
             } else {
-                sleighImg = ImageHelper.loadImage("res/map2/tuanloc.png");
+                sleighImg = ImageHelper.loadImage(AssetPaths.WATER_REINDEER);
             }
         }
 
         public void update(int centerX, int width) {
             x += 1.4;
             angle += 0.05;
+            // Sóng sin(angle) dao động trong [-1, +1] -> nhân 14 giúp tuần lộc bay nhấp nhô lên xuống ±14px quanh baseY
             y = baseY + Math.sin(angle) * 14.0;
 
             // Chuyển frame hoạt ảnh chân phi nước đại

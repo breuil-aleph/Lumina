@@ -1,8 +1,21 @@
 package ui;
 
+import data.AvatarType;
 import java.util.HashMap;
 import java.util.Map;
 
+/*
+ * =============================================================================
+ * LỚP: AvatarDialogues (Kho kịch bản câu thoại nhàn rỗi của 6 nhân vật)
+ * -----------------------------------------------------------------------------
+ * - Vai trò trong game: Lưu trữ tập trung các câu thoại đặc trưng theo tính cách
+ *   của từng Avatar (Lumi, Hỏa Linh, Tinh Linh Nước, Hộ Vệ Lôi Đình, Zephyr,
+ *   Hiền Giả Cổ Đạo) trong một Map<String, String[]> để tra cứu tức thì.
+ * - Điểm sáng OOP: Đơn trách nhiệm (SRP) — tách rời hoàn toàn dữ liệu nội dung
+ *   (Content) khỏi logic canh giờ & vẽ đồ họa bên trong AvatarDialogueBubble.
+ * - Thứ tự đọc tiếp theo: Mở audio/SoundManager.java để xem hệ thống âm thanh.
+ * =============================================================================
+ */
 public final class AvatarDialogues {
 
     private AvatarDialogues() {}
@@ -29,7 +42,7 @@ public final class AvatarDialogues {
     static {
 
         // LUMI - LIGHT SPIRIT
-        DIALOGUES.put("lumi", new String[] {
+        DIALOGUES.put(AvatarType.LUMI.getId(), new String[] {
             "Hôm nay chúng ta sẽ làm gì nhỉ?",
             "Lumina đẹp quá phải không?",
             "Mình tin chúng ta sẽ làm được!",
@@ -41,7 +54,7 @@ public final class AvatarDialogues {
         });
 
         // FIRE SPIRIT
-        DIALOGUES.put("fire", new String[] {
+        DIALOGUES.put(AvatarType.FIRE_SPIRIT.getId(), new String[] {
             "Nào! Đốt cháy mọi thử thách!",
             "Lửa trong tim không bao giờ tắt!",
             "Hôm nay yên bình quá nhỉ?",
@@ -52,8 +65,8 @@ public final class AvatarDialogues {
             "Sức mạnh luôn đến từ bên trong."
         });
 
-        // WATER SPIRIT
-        DIALOGUES.put("water", new String[] {
+        // AQUA SPIRIT
+        DIALOGUES.put(AvatarType.AQUA_SPIRIT.getId(), new String[] {
             "Mọi chuyện rồi sẽ ổn thôi.",
             "Hãy để tâm hồn bình yên như mặt hồ.",
             "Bạn có muốn nghỉ ngơi một chút không?",
@@ -64,20 +77,20 @@ public final class AvatarDialogues {
             "Mong rằng mọi mầm sống đều được bình an."
         });
 
-        // TERRA - EARTH SPIRIT
-        DIALOGUES.put("terra", new String[] {
-            "Cây cối hôm nay có vẻ rất vui.",
-            "Kiên nhẫn nhé, mọi thứ đều cần thời gian.",
-            "Bạn có thấy tinh thể kia lấp lánh không?",
-            "Đất mẹ luôn che chở chúng ta.",
-            "Một khu vườn đẹp cần tình yêu thương.",
-            "Hihi, mình vừa tìm thấy một viên đá đẹp!",
-            "Rễ càng sâu, cây càng vững.",
-            "Thiên nhiên luôn có cách chữa lành."
+        // TERRA GUARD - THUNDER GUARDIAN (Hộ Vệ Lôi Đình - giữ ID "terra_guard" tương thích res/avatars/)
+        DIALOGUES.put(AvatarType.TERRA_GUARD.getId(), new String[] {
+            "Tia sét trong mây đang ngân vang nhịp đập của Đảo Sét!",
+            "Kiên nhẫn nhé, cơn bão mạnh nhất luôn tụ lực trong tĩnh lặng.",
+            "Bạn có thấy Lôi Cầu kia đang tích tụ ánh chớp tím không?",
+            "Lôi lực cổ xưa luôn bảo vệ khu vườn của chúng ta.",
+            "Một khu vườn rực rỡ cần cả ý chí kiên cường như sấm sét.",
+            "Hihi, mình vừa bắt được một tia điện nhỏ lấp lánh đấy!",
+            "Mạch điện càng mạnh, cây nguyên tố càng bừng sáng!",
+            "Sau mỗi cơn giông, bầu trời Lumina lại càng trong trẻo hơn."
         });
 
         // ZEPHYR - WIND SPIRIT
-        DIALOGUES.put("zephyr", new String[] {
+        DIALOGUES.put(AvatarType.ZEPHYR.getId(), new String[] {
             "Gió hôm nay thật tuyệt!",
             "Ước gì mình có thể bay mãi!",
             "Đi khám phá một chút không?",
@@ -89,7 +102,7 @@ public final class AvatarDialogues {
         });
 
         // SAGE ANCIENT
-        DIALOGUES.put("sage", new String[] {
+        DIALOGUES.put(AvatarType.SAGE_ANCIENT.getId(), new String[] {
             "Ánh sáng luôn tồn tại trong bóng tối.",
             "Tri thức là khởi đầu của sức mạnh.",
             "Vạn vật đều có quy luật riêng.",

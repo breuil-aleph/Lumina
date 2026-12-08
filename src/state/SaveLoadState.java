@@ -1,5 +1,8 @@
 package state;
 
+import core.AssetPaths;
+import data.AvatarType;
+import data.ElementType;
 import data.SaveData;
 import data.SaveManager;
 import map.ImageHelper;
@@ -13,6 +16,18 @@ import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 
+/*
+ * =============================================================================
+ * LỚP: SaveLoadState (Màn hình Lưu & Tải hành trình với 3 khe lưu Slot 1 - 3)
+ * -----------------------------------------------------------------------------
+ * - Vai trò trong game: Là "tủ hồ sơ 3 ngăn" cho phép người chơi lưu tiến trình
+ *   đang chơi (MODE_SAVE) hoặc chọn 1 bản lưu cũ để tiếp tục (MODE_LOAD), kèm xem
+ *   trước ảnh Avatar, thời gian lưu, số đảo đã mở và tài nguyên 4 hệ ngay trên thẻ.
+ * - Điểm sáng OOP: Kế thừa GameState và tái sử dụng cùng 1 màn hình cho 2 chế độ
+ *   Save/Load nhờ biến mode; ủy quyền hoàn toàn việc đọc/ghi file cho SaveManager.
+ * - Thứ tự đọc tiếp theo: Mở ui/LuminaTheme.java để bước vào package giao diện ui/.
+ * =============================================================================
+ */
 public class SaveLoadState extends GameState {
     public static final int MODE_SAVE = 1;
     public static final int MODE_LOAD = 2;
@@ -53,24 +68,18 @@ public class SaveLoadState extends GameState {
 
         btnBack = new Rectangle((800 - 150) / 2, 522, 150, 46);
 
-        bgSaveLoadImg = loadUiImg("res/saveload/bg_saveload");
-        titleSaveImg  = loadUiImg("res/saveload/title_save");
-        titleLoadImg  = loadUiImg("res/saveload/title_load");
-        slotCardImg   = loadUiImg("res/saveload/slot_card");
-        slotEmptyImg  = loadUiImg("res/saveload/slot_empty");
-        btnBackImg    = loadUiImg("res/saveload/btn_back");
+        bgSaveLoadImg = ImageHelper.getOrLoadAnyExt(AssetPaths.SAVELOAD_BG);
+        titleSaveImg  = ImageHelper.getOrLoadAnyExt(AssetPaths.SAVELOAD_TITLE_SAVE);
+        titleLoadImg  = ImageHelper.getOrLoadAnyExt(AssetPaths.SAVELOAD_TITLE_LOAD);
+        slotCardImg   = ImageHelper.getOrLoadAnyExt(AssetPaths.SAVELOAD_SLOT_CARD);
+        slotEmptyImg  = ImageHelper.getOrLoadAnyExt(AssetPaths.SAVELOAD_SLOT_EMPTY);
+        btnBackImg    = ImageHelper.getOrLoadAnyExt(AssetPaths.SAVELOAD_BTN_BACK);
 
         for (int i = 1; i <= 4; i++) {
-            seedIcons[i] = ImageHelper.getOrLoadImage("res/gachasystem/seed_" + i + ".png");
+            seedIcons[i] = ImageHelper.getOrLoadImage(AssetPaths.seed(i));
         }
 
         refreshSlotPreviews();
-    }
-
-    private BufferedImage loadUiImg(String basePath) {
-        BufferedImage img = ImageHelper.getOrLoadImage(basePath + ".png");
-        if (img == null) img = ImageHelper.getOrLoadImage(basePath + ".jpg");
-        return img;
     }
 
     private void refreshSlotPreviews() {
@@ -115,14 +124,7 @@ public class SaveLoadState extends GameState {
             g2.drawString(title, titleX, 66);
         }
 
-        Color[] elemColors = {
-            Color.WHITE,
-            new Color(255, 125, 85),
-            new Color(90, 190, 255),
-            new Color(210, 155, 95),
-            new Color(110, 250, 165)
-        };
-        String[] elemNames = { "", "Lửa", "Nước", "Sét", "Gió" };
+        // === VẼ 3 THẺ SLOT SAVE / LOAD ===
 
         for (int i = 1; i <= 3; i++) {
             Rectangle base = slotBoxes[i];
@@ -158,8 +160,9 @@ public class SaveLoadState extends GameState {
                     g2.drawRoundRect(avX, avY, avBoxSize, avBoxSize, 12, 12);
                 }
 
-                String avId = (preview.activeAvatarId != null && !preview.activeAvatarId.isEmpty()) ? preview.activeAvatarId : "lumi";
-                BufferedImage avImg = ImageHelper.getOrLoadImage("res/avt/" + avId + "_chibi.png");
+                String rawAvId = preview.getActiveAvatarId();
+                String avId = (rawAvId != null && !rawAvId.isEmpty()) ? rawAvId : AvatarType.LUMI.getId();
+                BufferedImage avImg = ImageHelper.getOrLoadImage(AssetPaths.avatarChibi(avId));
                 if (avImg != null) {
                     g2.drawImage(avImg, avX + 2, avY + 2, avBoxSize - 4, avBoxSize - 4, null);
                 }
@@ -172,14 +175,12 @@ public class SaveLoadState extends GameState {
                 g2.drawString("SLOT " + i, infoX, r.y + 39);
 
                 int mapCount = 0;
-                if (preview.mapUnlocked != null) {
-                    for (int m = 1; m <= 4 && m < preview.mapUnlocked.length; m++) {
-                        if (preview.mapUnlocked[m]) mapCount++;
-                    }
+                for (int m = 1; m <= 4; m++) {
+                    if (preview.isMapUnlocked(m)) mapCount++;
                 }
                 g2.setFont(new Font("Arial", Font.PLAIN, 12));
                 g2.setColor(new Color(195, 225, 250));
-                String timeStr = (preview.saveTime != null) ? preview.saveTime : "Không rõ";
+                String timeStr = (preview.getSaveTime() != null) ? preview.getSaveTime() : "Không rõ";
                 g2.drawString("Lưu lúc: " + timeStr + "  •  Đảo mở: " + mapCount + "/4  •  Nhân vật: " + avId.toUpperCase(),
                         infoX + 68, r.y + 38);
 
@@ -198,12 +199,12 @@ public class SaveLoadState extends GameState {
                         g2.drawImage(seedIcons[e], ex + 6, ey + (eh - 22) / 2, 22, 22, null);
                     }
 
-                    double nl = (preview.energies != null && e < preview.energies.length) ? preview.energies[e] : 0.0;
-                    int sd = (preview.seeds != null && e < preview.seeds.length) ? preview.seeds[e] : 0;
+                    double nl = preview.getEnergyAmount(e);
+                    int sd = preview.getSeedCount(e);
 
                     g2.setFont(new Font("Arial", Font.BOLD, 12));
-                    g2.setColor(elemColors[e]);
-                    g2.drawString(elemNames[e] + ": " + String.format("%.1f", nl), ex + 32, ey + 19);
+                    g2.setColor(ElementType.getPrimaryColorById(e, Color.WHITE));
+                    g2.drawString(ElementType.getDisplayNameById(e, "") + ": " + String.format("%.1f", nl), ex + 32, ey + 19);
 
                     g2.setFont(new Font("Arial", Font.PLAIN, 11));
                     g2.setColor(new Color(235, 240, 248));
@@ -246,6 +247,8 @@ public class SaveLoadState extends GameState {
             g2.drawString(backStr, bRect.x + (bRect.width - g2.getFontMetrics().stringWidth(backStr)) / 2, bRect.y + 29);
         }
     }
+
+    // === XỬ LÝ LƯU / TẢI KHI CLICK SLOT ===
 
     @Override
     public void mousePressed(int x, int y) {

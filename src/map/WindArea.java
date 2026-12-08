@@ -1,5 +1,7 @@
 package map;
 
+import core.AssetPaths;
+import data.ElementType;
 import state.PlayState;
 
 import java.awt.AlphaComposite;
@@ -15,8 +17,22 @@ import java.awt.geom.Path2D;
 import java.awt.image.BufferedImage;
 import java.util.Random;
 
+/*
+ * =============================================================================
+ * LỚP: WindArea (Đảo 4 — Phong Vân Đảo, mở khóa tại Gacha Banner 3)
+ * -----------------------------------------------------------------------------
+ * - Vai trò trong game: Hòn đảo nguyên tố Gió mang sắc xanh ngọc ở góc Đông Nam,
+ *   sở hữu cột gió xoáy, tinh thể lấp lánh, lõi Zephyr bồng bềnh, dải lụa gió
+ *   chạy ngang, tinh linh gió và 200 lá ngọc xoay trong gió (mỗi 10s có 1 đợt gió giật).
+ * - Điểm sáng OOP: Kế thừa MapArea và ghi đè hook getTileRenderScale() = 1.1
+ *   để Template Method drawBaseLayer() ở lớp cha tự động phóng nhẹ mặt đảo Gió
+ *   mà không cần viết trùng lặp logic biến đổi AffineTransform.
+ * - Thứ tự đọc tiếp theo: Mở state/GameState.java và state/GameStateManager.java
+ *   để bắt đầu hành trình khám phá các màn hình (State Pattern).
+ * =============================================================================
+ */
 public class WindArea extends MapArea {
-    public static final int ISLAND_ID = 4;
+    public static final int ISLAND_ID = ElementType.WIND.getId();
     public static final int SIZE = PlayState.ISLAND_SIZE;
 
     public static final int MAP4_WIDTH = SIZE * PlayState.TILE_W;
@@ -28,9 +44,6 @@ public class WindArea extends MapArea {
     public static final double ORIG_BG_H = 1440.0;
 
     private BufferedImage zephyrImg;
-
-    private static final int RIM = 0, FOOT = 1, PLOT = 2, PATH = 3, PLAZA = 4;
-    private static final int MID_A = 5, MID_B = 6;
 
     private static final int[][] PLOTS = {
             { 2, 4, 2, 4 }, { 2, 4, 7, 9 }, { 7, 9, 2, 4 }, { 7, 9, 7, 9 }
@@ -54,15 +67,15 @@ public class WindArea extends MapArea {
     private boolean overlayHooked = false;
 
     public WindArea() {
-        super(false);
+        super(ISLAND_ID, false);
         loadImages();
-        zephyrImg = ImageHelper.loadImage("res/map4/Zephyr.png");
+        zephyrImg = ImageHelper.loadImage(AssetPaths.WIND_ZEPHYR_CORE);
         initParticles();
     }
 
     @Override
     public void loadImages() {
-        islandBgImg = ImageHelper.loadImage("res/map4/map4_island.png");
+        islandBgImg = ImageHelper.loadImage(AssetPaths.WIND_ISLAND);
     }
 
     private void initParticles() {
@@ -75,23 +88,14 @@ public class WindArea extends MapArea {
         }
     }
 
-    public int kindOf(int r, int c) {
-        if (isPlantable(r, c))
-            return PLOT;
-        int layer = Math.min(Math.min(r, c), Math.min(SIZE - 1 - r, SIZE - 1 - c));
-        if (layer == 0)
-            return RIM;
-        boolean midR = (r == MID_A || r == MID_B), midC = (c == MID_A || c == MID_B);
-        if (midR && midC)
-            return PLAZA;
-        if (midR || midC)
-            return PATH;
-        return FOOT;
-    }
-
     private static final int[][] EXTRA_BLOCKED = {
         {9,3}, {9,5}, {9,6}, {9,9}, {6,9}, {4,9}, {3,9}, {2,2}, {5, 5}
     };
+
+    @Override
+    public double getTileRenderScale() {
+        return MAP4_SCALE;
+    }
 
     @Override
     public boolean isPlantable(int r, int c) {
@@ -196,6 +200,7 @@ public class WindArea extends MapArea {
     // =========================================================================
     // TẦNG TRÊN (Overlay đè lên ngọn cây)
     // =========================================================================
+    @Override
     public void drawOverlay(Graphics2D g2) {
         overlayHooked = true;
         double sec = System.currentTimeMillis() / 1000.0;
@@ -526,8 +531,7 @@ public class WindArea extends MapArea {
         }
     }
 
-    /** Hạt sáng bay lên từ mặt đảo — đồng bộ style với EarthArea */
-    /** Hạt sáng xanh mint bay lên từ mặt đảo — theo style EarthArea */
+    /** Hạt sáng xanh mint bay lên từ mặt đảo — theo style ThunderArea */
     private void drawMotes(Graphics2D g2, int cx, int cy, double sec) {
         Composite oldComp = g2.getComposite();
 
@@ -569,6 +573,7 @@ public class WindArea extends MapArea {
     }
 
     private void drawZephyrCore(Graphics2D g2, int cx, int cy, double sec) {
+        // Sóng sin(sec * 1.5) * 20 làm lõi Zephyr trôi lên xuống nhẹ nhàng ±20px quanh độ cao ORB_LIFT
         double bob = Math.sin(sec * 1.5) * 20;
         double ox = cx;
         double oy = cy - ORB_LIFT + bob;

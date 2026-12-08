@@ -1,79 +1,93 @@
 package ui;
 
+import core.AssetPaths;
 import core.GamePanel;
+import data.AvatarType;
+import data.ElementType;
+import data.PlayerProgress;
 import map.ImageHelper;
 
+import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
+import java.awt.Stroke;
 import java.awt.image.BufferedImage;
 
+/*
+ * =============================================================================
+ * LỚP: PlayHUD (Bảng điều khiển cố định 4 góc màn hình khi đang chơi)
+ * -----------------------------------------------------------------------------
+ * - Vai trò trong game: Hiển thị liên tục các thông tin và nút bấm quan trọng nhất
+ *   ở 4 góc màn hình 800x600: kho Năng Lượng & Hạt Giống 4 hệ (trên trái),
+ *   nút Sách Phép & Cài đặt (trên phải), Avatar chibi (dưới trái) và nút Gacha
+ *   (dưới phải) kèm hiệu ứng phóng to nổi nhẹ khi rê chuột.
+ * - Điểm sáng OOP: Đơn trách nhiệm (SRP) & DRY — tách hoàn toàn phần HUD ra khỏi
+ *   PlayState và lấy màu chữ, tên nguyên tố, ảnh hạt giống trực tiếp từ ElementType.
+ * - Thứ tự đọc tiếp theo: Mở ui/TileActionPopup.java để xem popup tương tác nổi
+ *   ngay phía trên từng ô đất được chọn.
+ * =============================================================================
+ */
 public class PlayHUD {
-    private static final String PATH_RESOURCE_HUD = "res/ui/resourcesHud.png";
-    private static final String PATH_BTN_SETTING = "res/ui/btnSetting.png";
-    private static final String PATH_BTN_BOOK = "res/ui/btnMagicBook.png";
-    private static final String[] PATH_SEEDS = {
-            null,
-            "res/gachasystem/seed_1.png",
-            "res/gachasystem/seed_2.png",
-            "res/gachasystem/seed_3.png",
-            "res/gachasystem/seed_4.png"
-    };
-
-    // Layout constants (800x600 screen coordinate space)
     private static final int MARGIN_LEFT = 10;
     private static final int MARGIN_TOP = 10;
     private static final int MARGIN_RIGHT = 12;
     private static final int ELEMENT_GAP = 10;
 
-    // Target reference sizes (height/width derived dynamically from trimmed aspect ratios)
     private static final int TARGET_HUD_WIDTH = 335;
     private static final int DEFAULT_HUD_HEIGHT = 104;
-    private static final int TARGET_BUTTON_HEIGHT = 36;
-    private static final int DEFAULT_SAVE_WIDTH = 76;
-    private static final int DEFAULT_UPGRADE_WIDTH = 76;
-    private static final int DEFAULT_BOOK_WIDTH = 105;
     private static final int SEED_ICON_SIZE = 22;
     private static final int TOP_BTN_SIZE = 54;
-    private int mouseX = -1;
-    private int mouseY = -1;
 
-    public void updateMousePos(int x, int y) {
-        this.mouseX = x;
-        this.mouseY = y;
-    }
+    private static final int AVATAR_BOX_SIZE = 103;
+    private static final int AVATAR_PAD = 15;
+    private static final int AVATAR_MARGIN = 8;
+    private static final int GACHA_BTN_SIZE = 130;
+    private static final int GACHA_MARGIN = 8;
 
-    // Resource text colors matching the original HUD
-    private static final Color COLOR_FIRE = new Color(255, 120, 80);
-    private static final Color COLOR_WATER = new Color(80, 180, 255);
-    private static final Color COLOR_EARTH = new Color(210, 140, 80);
-    private static final Color COLOR_WIND = new Color(100, 255, 150);
-    private static final Color COLOR_TEXT_SHADOW = new Color(0, 0, 0, 200);
+    private static final float HOVER_SPEED = 0.25f;
+    private static final double HOVER_SCALE = 0.10;
+    private static final int HOVER_LIFT = 6;
 
     private final BufferedImage resourceHudImg;
     private final BufferedImage btnSettingImg;
     private final BufferedImage btnBookImg;
+    private final BufferedImage avatarFrameImg;
+    private final BufferedImage gachaBtnImg;
     private final BufferedImage[] seedImages = new BufferedImage[5];
+    private final BufferedImage[] avatarChibiImages = new BufferedImage[AvatarType.values().length];
 
     private final Rectangle hudBounds;
     private final Rectangle settingBounds;
     private final Rectangle bookBounds;
+    private final Rectangle avatarFrameBounds;
+    private final Rectangle btnAvatar;
+    private final Rectangle btnGacha;
 
+    private int mouseX = -1;
+    private int mouseY = -1;
+    private float avatarHoverAnim = 0f;
+    private float gachaHoverAnim = 0f;
     private boolean bookVisible = false;
 
     public PlayHUD() {
-        this.resourceHudImg = trimTransparentBounds(ImageHelper.getOrLoadImage(PATH_RESOURCE_HUD));
-        this.btnSettingImg = trimTransparentBounds(ImageHelper.getOrLoadImage(PATH_BTN_SETTING));
-        this.btnBookImg = trimTransparentBounds(ImageHelper.getOrLoadImage(PATH_BTN_BOOK));
+        this.resourceHudImg = ImageHelper.trimTransparentBounds(ImageHelper.getOrLoadImage(AssetPaths.HUD_RESOURCES), 2);
+        this.btnSettingImg = ImageHelper.trimTransparentBounds(ImageHelper.getOrLoadImage(AssetPaths.HUD_BTN_SETTING), 2);
+        this.btnBookImg = ImageHelper.trimTransparentBounds(ImageHelper.getOrLoadImage(AssetPaths.HUD_BTN_MAGIC_BOOK), 2);
+        this.avatarFrameImg = ImageHelper.getOrLoadImage(AssetPaths.HUD_AVATAR_FRAME);
+        this.gachaBtnImg = ImageHelper.getOrLoadImage(AssetPaths.GACHA_BUTTON);
 
-        for (int i = 1; i <= 4; i++) {
-            this.seedImages[i] = trimTransparentBounds(ImageHelper.getOrLoadImage(PATH_SEEDS[i]));
+        for (ElementType elem : ElementType.values()) {
+            this.seedImages[elem.getId()] = ImageHelper.trimTransparentBounds(
+                    ImageHelper.getOrLoadImage(elem.getSeedPath()), 2);
+        }
+        for (AvatarType avatar : AvatarType.values()) {
+            this.avatarChibiImages[avatar.ordinal()] = ImageHelper.getOrLoadImage(avatar.getChibiImagePath());
         }
 
-        // 1. Resource HUD bounds (aspect ratio preserved after trimming outer transparent padding)
         int hudW = TARGET_HUD_WIDTH;
         int hudH = DEFAULT_HUD_HEIGHT;
         if (resourceHudImg != null && resourceHudImg.getWidth() > 0 && resourceHudImg.getHeight() > 0) {
@@ -82,21 +96,43 @@ public class PlayHUD {
         }
         this.hudBounds = new Rectangle(MARGIN_LEFT, MARGIN_TOP, hudW, hudH);
 
-        // 2. Button bounds (aspect ratios preserved)
-        int btnH = TARGET_BUTTON_HEIGHT;
-
         int btnY = MARGIN_TOP + 4;
         int settingX = GamePanel.WIDTH - MARGIN_RIGHT - TOP_BTN_SIZE;
         int bookX = settingX - ELEMENT_GAP - TOP_BTN_SIZE;
-
         this.settingBounds = new Rectangle(settingX, btnY, TOP_BTN_SIZE, TOP_BTN_SIZE);
         this.bookBounds = new Rectangle(bookX, btnY, TOP_BTN_SIZE, TOP_BTN_SIZE);
+
+        int frameTotalSize = AVATAR_BOX_SIZE + AVATAR_PAD * 2;
+        this.avatarFrameBounds = new Rectangle(
+                AVATAR_MARGIN,
+                GamePanel.HEIGHT - frameTotalSize - AVATAR_MARGIN,
+                frameTotalSize,
+                frameTotalSize
+        );
+        this.btnAvatar = new Rectangle(
+                avatarFrameBounds.x + AVATAR_PAD,
+                avatarFrameBounds.y + AVATAR_PAD,
+                AVATAR_BOX_SIZE,
+                AVATAR_BOX_SIZE
+        );
+        this.btnGacha = new Rectangle(
+                GamePanel.WIDTH - GACHA_BTN_SIZE - GACHA_MARGIN,
+                GamePanel.HEIGHT - GACHA_BTN_SIZE - GACHA_MARGIN,
+                GACHA_BTN_SIZE,
+                GACHA_BTN_SIZE
+        );
     }
 
-    /**
-     * Renders the 2x2 resource HUD (with seed icons), Save button, and conditional Upgrade button.
-     */
-    public void draw(Graphics2D g2, double[] energies, int[] seeds) {
+    // === VẼ TOÀN BỘ THÀNH PHẦN HUD ===
+
+    public void updateMousePos(int x, int y) {
+        this.mouseX = x;
+        this.mouseY = y;
+    }
+
+    public void draw(Graphics2D g2, PlayerProgress progress, boolean interactive) {
+        boolean hasMagicBook = progress != null && progress.hasMagicBook();
+        this.bookVisible = hasMagicBook;
 
         Graphics2D g = (Graphics2D) g2.create();
         try {
@@ -104,19 +140,109 @@ public class PlayHUD {
             g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
 
-            drawResourcePanel(g, energies, seeds);
+            drawAvatarButton(g, progress, interactive);
+            drawGachaButton(g, interactive);
+            drawResourcePanel(g, progress);
+            drawSettingButton(g, interactive);
+            if (hasMagicBook) {
+                drawMagicBookButton(g, interactive);
+            }
         } finally {
             g.dispose();
         }
     }
 
-    
+    private void drawAvatarButton(Graphics2D g, PlayerProgress progress, boolean interactive) {
+        boolean hovered = interactive && avatarFrameBounds.contains(mouseX, mouseY);
+        float target = hovered ? 1f : 0f;
+        avatarHoverAnim += (target - avatarHoverAnim) * HOVER_SPEED;
+        if (Math.abs(target - avatarHoverAnim) < 0.005f) avatarHoverAnim = target;
 
-    public boolean isMagicBookClicked(int x, int y) {
-        return bookVisible && bookBounds.contains(x, y);
+        float a = avatarHoverAnim;
+        int lift = (int) (HOVER_LIFT * a);
+
+        int fdw = (int) (avatarFrameBounds.width * HOVER_SCALE * a);
+        int fdh = (int) (avatarFrameBounds.height * HOVER_SCALE * a);
+        Rectangle frameRect = new Rectangle(
+                avatarFrameBounds.x - fdw / 2,
+                avatarFrameBounds.y - fdh / 2 - lift,
+                avatarFrameBounds.width + fdw,
+                avatarFrameBounds.height + fdh
+        );
+        if (avatarFrameImg != null) {
+            g.drawImage(avatarFrameImg, frameRect.x, frameRect.y, frameRect.width, frameRect.height, null);
+        } else {
+            Stroke oldS = g.getStroke();
+            g.setStroke(new BasicStroke(a > 0.1f ? 4f : 3f));
+            g.setColor(a > 0.1f ? new Color(255, 240, 130) : new Color(255, 215, 0, 210));
+            g.drawRoundRect(frameRect.x, frameRect.y, frameRect.width, frameRect.height, 14, 14);
+            g.setStroke(oldS);
+        }
+
+        int dw = (int) (btnAvatar.width * HOVER_SCALE * a);
+        int dh = (int) (btnAvatar.height * HOVER_SCALE * a);
+        Rectangle avatarRect = new Rectangle(
+                btnAvatar.x - dw / 2,
+                btnAvatar.y - dh / 2 - lift,
+                btnAvatar.width + dw,
+                btnAvatar.height + dh
+        );
+
+        AvatarType activeAvatar = (progress != null) ? progress.getActiveAvatar() : AvatarType.LUMI;
+        BufferedImage chibiImg = avatarChibiImages[activeAvatar.ordinal()];
+        if (chibiImg != null) {
+            g.drawImage(chibiImg, avatarRect.x, avatarRect.y, avatarRect.width, avatarRect.height, null);
+        } else {
+            g.setColor(Color.WHITE);
+            g.setFont(new Font("Arial", Font.BOLD, 30));
+            String activeId = activeAvatar.getId();
+            String initial = activeId.isEmpty() ? "L" : activeId.substring(0, 1).toUpperCase();
+            FontMetrics fm = g.getFontMetrics();
+            g.drawString(
+                    initial,
+                    avatarRect.x + (avatarRect.width - fm.stringWidth(initial)) / 2,
+                    avatarRect.y + (avatarRect.height + fm.getAscent()) / 2
+            );
+        }
     }
 
-    private void drawResourcePanel(Graphics2D g, double[] energies, int[] seeds) {
+    private void drawGachaButton(Graphics2D g, boolean interactive) {
+        boolean hovered = interactive && btnGacha.contains(mouseX, mouseY);
+        float target = hovered ? 1f : 0f;
+        gachaHoverAnim += (target - gachaHoverAnim) * HOVER_SPEED;
+        if (Math.abs(target - gachaHoverAnim) < 0.005f) gachaHoverAnim = target;
+
+        int gdw = (int) (btnGacha.width * HOVER_SCALE * gachaHoverAnim);
+        int gdh = (int) (btnGacha.height * HOVER_SCALE * gachaHoverAnim);
+        int gLift = (int) (HOVER_LIFT * gachaHoverAnim);
+
+        Rectangle drawRect = new Rectangle(
+                btnGacha.x - gdw / 2,
+                btnGacha.y - gdh / 2 - gLift,
+                btnGacha.width + gdw,
+                btnGacha.height + gdh
+        );
+
+        if (gachaBtnImg != null && gachaBtnImg.getWidth() > 0 && gachaBtnImg.getHeight() > 0) {
+            LuminaTheme.drawImageFit(g, gachaBtnImg, drawRect.x, drawRect.y, drawRect.width, drawRect.height);
+        } else {
+            g.setColor(hovered ? new Color(115, 75, 30, 245) : new Color(80, 50, 20, 230));
+            g.fillRoundRect(drawRect.x, drawRect.y, drawRect.width, drawRect.height, 15, 15);
+            g.setColor(hovered ? Color.WHITE : new Color(255, 215, 0));
+            g.drawRoundRect(drawRect.x, drawRect.y, drawRect.width, drawRect.height, 15, 15);
+            g.setFont(new Font("Arial", Font.BOLD, 16));
+            g.setColor(Color.YELLOW);
+            FontMetrics fm = g.getFontMetrics();
+            String txt = "GACHA";
+            g.drawString(
+                    txt,
+                    drawRect.x + (drawRect.width - fm.stringWidth(txt)) / 2,
+                    drawRect.y + (drawRect.height + fm.getAscent()) / 2 - 2
+            );
+        }
+    }
+
+    private void drawResourcePanel(Graphics2D g, PlayerProgress progress) {
         if (resourceHudImg != null) {
             g.drawImage(resourceHudImg, hudBounds.x, hudBounds.y, hudBounds.width, hudBounds.height, null);
         } else {
@@ -125,34 +251,6 @@ public class PlayHUD {
             g.setColor(new Color(255, 215, 0));
             g.drawRoundRect(hudBounds.x, hudBounds.y, hudBounds.width, hudBounds.height, 12, 12);
         }
-
-        double fireNL = (energies != null && energies.length > 1) ? energies[1] : 0.0;
-        double waterNL = (energies != null && energies.length > 2) ? energies[2] : 0.0;
-        double earthNL = (energies != null && energies.length > 3) ? energies[3] : 0.0;
-        double windNL = (energies != null && energies.length > 4) ? energies[4] : 0.0;
-
-        int fireSeeds = (seeds != null && seeds.length > 1) ? seeds[1] : 0;
-        int waterSeeds = (seeds != null && seeds.length > 2) ? seeds[2] : 0;
-        int earthSeeds = (seeds != null && seeds.length > 3) ? seeds[3] : 0;
-        int windSeeds = (seeds != null && seeds.length > 4) ? seeds[4] : 0;
-
-        String[] energyTexts = {
-                null,
-                String.format("Lửa: %.1f NL", fireNL),
-                String.format("Nước: %.1f NL", waterNL),
-                String.format("Sét: %.1f NL", earthNL),
-                String.format("Gió: %.1f NL", windNL)
-        };
-
-        String[] seedTexts = {
-                null,
-                fireSeeds + " Hạt",
-                waterSeeds + " Hạt",
-                earthSeeds + " Hạt",
-                windSeeds + " Hạt"
-        };
-
-        Color[] colors = { null, COLOR_FIRE, COLOR_WATER, COLOR_EARTH, COLOR_WIND };
 
         int outerInsetX = (int) Math.round(hudBounds.width * 0.032);
         int outerInsetY = (int) Math.round(hudBounds.height * 0.065);
@@ -178,20 +276,22 @@ public class PlayHUD {
         int lineGap = 4;
         int totalTextH = fmTop.getHeight() + lineGap + fmBottom.getHeight();
 
-        for (int elemId = 1; elemId <= 4; elemId++) {
+        for (ElementType elem : ElementType.values()) {
+            int elemId = elem.getId();
             int col = (elemId == 1 || elemId == 3) ? 0 : 1;
             int row = (elemId == 1 || elemId == 2) ? 0 : 1;
 
             int cellX = innerX + col * (cellW + dividerGapX);
             int cellY = innerY + row * (cellH + dividerGapY);
 
-            // Icon hạt giống bên trái
             BufferedImage seedImg = seedImages[elemId];
             if (seedImg != null && seedImg.getWidth() > 0 && seedImg.getHeight() > 0) {
                 int maxIconW = Math.min(SEED_ICON_SIZE, iconSlotW - 8);
                 int maxIconH = Math.min(SEED_ICON_SIZE, cellH - 10);
-                double scale = Math.min((double) maxIconW / seedImg.getWidth(),
-                                        (double) maxIconH / seedImg.getHeight());
+                double scale = Math.min(
+                        (double) maxIconW / seedImg.getWidth(),
+                        (double) maxIconH / seedImg.getHeight()
+                );
                 int drawW = Math.max(1, (int) Math.round(seedImg.getWidth() * scale));
                 int drawH = Math.max(1, (int) Math.round(seedImg.getHeight() * scale));
                 int iconX = cellX + (iconSlotW - drawW) / 2;
@@ -199,51 +299,33 @@ public class PlayHUD {
                 g.drawImage(seedImg, iconX, iconY, drawW, drawH, null);
             }
 
-            // Căn giữa cả khối 2 dòng theo chiều dọc của ô
+            double energy = (progress != null) ? progress.getEnergy(elemId) : 0.0;
+            int seeds = (progress != null) ? progress.getSeeds(elemId) : 0;
+            String energyText = String.format("%s: %.1f NL", elem.getDisplayName(), energy);
+            String seedText = seeds + " Hạt";
+
             int textX = cellX + iconSlotW + textPadLeft;
             int blockTopY = cellY + (cellH - totalTextH) / 2;
             int topBaseline = blockTopY + fmTop.getAscent();
             int bottomBaseline = blockTopY + fmTop.getHeight() + lineGap + fmBottom.getAscent();
 
-            // Dòng 1: Tên nguyên tố + Năng lượng (14px đậm, màu nguyên tố)
             g.setFont(fontTop);
-            drawShadowedText(g, energyTexts[elemId], textX, topBaseline, colors[elemId]);
+            LuminaTheme.drawShadowedText(g, energyText, textX, topBaseline, elem.getPrimaryColor());
 
-            // Dòng 2: Số lượng hạt (12px đậm, màu trắng ngà dễ đọc)
             g.setFont(fontBottom);
-            drawShadowedText(g, seedTexts[elemId], textX, bottomBaseline, new Color(235, 240, 245));
+            LuminaTheme.drawShadowedText(g, seedText, textX, bottomBaseline, new Color(235, 240, 245));
         }
     }
 
-    public void draw(Graphics2D g2, double[] energies, int[] seeds, boolean hasMagicBook) {
-        this.bookVisible = hasMagicBook;
-
-        Graphics2D g = (Graphics2D) g2.create();
-        try {
-            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-
-            drawResourcePanel(g, energies, seeds);
-            drawSettingButton(g);
-            if (hasMagicBook) {
-                drawMagicBookButton(g);
-            }
-        } finally {
-            g.dispose();
-        }
-    }
-
-    private Rectangle getHoveredRect(Rectangle base) {
-        boolean hovered = base.contains(mouseX, mouseY);
-        if (!hovered) return base;
-        int expand = 4; // Phóng to mỗi cạnh ra 4px khi hover
+    private Rectangle getHoveredRect(Rectangle base, boolean interactive) {
+        if (!interactive || !base.contains(mouseX, mouseY)) return base;
+        int expand = 4;
         return new Rectangle(base.x - expand, base.y - expand, base.width + expand * 2, base.height + expand * 2);
     }
 
-    private void drawSettingButton(Graphics2D g) {
-        boolean hovered = settingBounds.contains(mouseX, mouseY);
-        Rectangle r = getHoveredRect(settingBounds);
+    private void drawSettingButton(Graphics2D g, boolean interactive) {
+        boolean hovered = interactive && settingBounds.contains(mouseX, mouseY);
+        Rectangle r = getHoveredRect(settingBounds, interactive);
 
         if (btnSettingImg != null) {
             g.drawImage(btnSettingImg, r.x, r.y, r.width, r.height, null);
@@ -253,13 +335,13 @@ public class PlayHUD {
             g.setColor(hovered ? new Color(255, 230, 120) : Color.WHITE);
             g.drawRoundRect(r.x, r.y, r.width, r.height, 12, 12);
             g.setFont(new Font("Arial", Font.BOLD, 11));
-            drawCenteredText(g, "SETTING", r, 0, Color.WHITE);
+            LuminaTheme.drawCenteredText(g, "SETTING", r, 0, Color.WHITE);
         }
     }
 
-    private void drawMagicBookButton(Graphics2D g) {
-        boolean hovered = bookBounds.contains(mouseX, mouseY);
-        Rectangle r = getHoveredRect(bookBounds);
+    private void drawMagicBookButton(Graphics2D g, boolean interactive) {
+        boolean hovered = interactive && bookBounds.contains(mouseX, mouseY);
+        Rectangle r = getHoveredRect(bookBounds, interactive);
 
         if (btnBookImg != null) {
             g.drawImage(btnBookImg, r.x, r.y, r.width, r.height, null);
@@ -269,74 +351,29 @@ public class PlayHUD {
             g.setColor(hovered ? Color.WHITE : new Color(255, 215, 0));
             g.drawRoundRect(r.x, r.y, r.width, r.height, 12, 12);
             g.setFont(new Font("Arial", Font.BOLD, 11));
-            drawCenteredText(g, "SÁCH", r, 0, new Color(255, 235, 140));
+            LuminaTheme.drawCenteredText(g, "SÁCH", r, 0, new Color(255, 235, 140));
         }
     }
+
+    // === KIỂM TRA VÙNG CLICK & TỌA ĐỘ AVATAR ===
 
     public boolean isSettingClicked(int x, int y) {
         return settingBounds.contains(x, y);
     }
 
-
-
-    private void drawShadowedText(Graphics2D g, String text, int x, int y, Color color) {
-        g.setColor(COLOR_TEXT_SHADOW);
-        g.drawString(text, x + 1, y + 1);
-        g.setColor(color);
-        g.drawString(text, x, y);
+    public boolean isMagicBookClicked(int x, int y) {
+        return bookVisible && bookBounds.contains(x, y);
     }
 
-    private void drawCenteredText(Graphics2D g, String text, Rectangle bounds, int offsetX, Color color) {
-        FontMetrics fm = g.getFontMetrics();
-        int textX = bounds.x + (bounds.width - fm.stringWidth(text)) / 2 + offsetX;
-        int textY = bounds.y + (bounds.height + fm.getAscent() - fm.getDescent()) / 2;
-        drawShadowedText(g, text, textX, textY, color);
+    public boolean isAvatarClicked(int x, int y) {
+        return avatarFrameBounds.contains(x, y);
     }
 
-    /**
-     * Crops outer transparent padding once at startup so aspect ratios and hitboxes
-     * match the visible button/frame artwork even if the source PNG has extra canvas space.
-     */
-    private static BufferedImage trimTransparentBounds(BufferedImage src) {
-        if (src == null || !src.getColorModel().hasAlpha()) {
-            return src;
-        }
-
-        int w = src.getWidth();
-        int h = src.getHeight();
-        int minX = w;
-        int minY = h;
-        int maxX = -1;
-        int maxY = -1;
-
-        for (int y = 0; y < h; y++) {
-            for (int x = 0; x < w; x++) {
-                int alpha = (src.getRGB(x, y) >>> 24) & 0xFF;
-                if (alpha > 12) {
-                    if (x < minX) minX = x;
-                    if (x > maxX) maxX = x;
-                    if (y < minY) minY = y;
-                    if (y > maxY) maxY = y;
-                }
-            }
-        }
-
-        if (maxX < minX || maxY < minY) {
-            return src;
-        }
-
-        int pad = 2;
-        minX = Math.max(0, minX - pad);
-        minY = Math.max(0, minY - pad);
-        maxX = Math.min(w - 1, maxX + pad);
-        maxY = Math.min(h - 1, maxY + pad);
-
-        return src.getSubimage(minX, minY, maxX - minX + 1, maxY - minY + 1);
+    public boolean isGachaClicked(int x, int y) {
+        return btnGacha.contains(x, y);
     }
 
-
-    public Rectangle getHudBounds() {
-        return new Rectangle(hudBounds);
+    public Rectangle getAvatarBounds() {
+        return new Rectangle(btnAvatar);
     }
-
 }

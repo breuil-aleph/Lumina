@@ -1,5 +1,7 @@
 package map;
 
+import core.AssetPaths;
+import data.ElementType;
 import state.PlayState;
 import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
@@ -18,8 +20,21 @@ import java.util.List;
 import java.util.Random;
 import javax.swing.ImageIcon;
 
+/*
+ * =============================================================================
+ * LỚP: FireArea (Đảo 1 — Hỏa Tinh Đảo, hòn đảo khởi đầu của người chơi)
+ * -----------------------------------------------------------------------------
+ * - Vai trò trong game: Hòn đảo nguyên tố Lửa nằm ở góc Tây Bắc, được mở khóa
+ *   sẵn khi bắt đầu New Game. Chứa hệ thống hiệu ứng núi lửa sống động gồm
+ *   miệng nung nhiệt, khói bốc lên, ảo ảnh nhiệt, thiên thạch rơi nổ và tàn tro bay.
+ * - Điểm sáng OOP: Kế thừa MapArea và áp dụng Đa hình bằng cách ghi đè các hook
+ *   tùy biến kích thước đảo hoang (getBarrenDrawHeight, getBarrenOffsetY) và
+ *   vùng cấm trồng trên đá/dung nham (isPlantable).
+ * - Thứ tự đọc tiếp theo: Mở map/WaterArea.java và map/WinterEffectsManager.java.
+ * =============================================================================
+ */
 public class FireArea extends MapArea {
-    public static final int ISLAND_ID = 1;
+    public static final int ISLAND_ID = ElementType.FIRE.getId();
     public static final int SIZE = PlayState.ISLAND_SIZE;
 
     public static final int MAP1_WIDTH  = SIZE * PlayState.TILE_W;
@@ -66,7 +81,7 @@ public class FireArea extends MapArea {
     private final List<HeatVent> heatVents = new ArrayList<>();
 
     public FireArea() {
-        super(true);
+        super(ISLAND_ID, true);
         loadImages();
         initVisualEffects();
     }
@@ -74,10 +89,7 @@ public class FireArea extends MapArea {
     @Override
     public void loadImages() {
         // 1. Nạp ảnh nền map đảo
-        islandBgImg = ImageHelper.loadImage("res/map1/map1_island.png");
-        if (islandBgImg == null) {
-            islandBgImg = ImageHelper.loadImage("res/map1_fire/map1_island.png");
-        }
+        islandBgImg = ImageHelper.loadImage(AssetPaths.FIRE_ISLAND);
 
         // 2. Nạp ảnh GIF động (Dùng ImageIcon để tự động chuyển động từng khung hình)
         loadFireRingGif();
@@ -85,10 +97,8 @@ public class FireArea extends MapArea {
 
     private void loadFireRingGif() {
         String[] paths = {
-            "res/map1/fire_ring.gif",
-            "res/map1/fire_aura.gif",
-            "res/map1_fire/fire_ring.gif",
-            "res/map1_fire/fire_aura.gif"
+            AssetPaths.FIRE_RING_GIF,
+            AssetPaths.FIRE_AURA_GIF
         };
 
         for (String p : paths) {
@@ -101,8 +111,8 @@ public class FireArea extends MapArea {
 
         // Tìm từ classpath/resources nếu được đóng gói trong file jar
         try {
-            URL url = getClass().getResource("/map1/fire_ring.gif");
-            if (url == null) url = getClass().getResource("/map1/fire_aura.gif");
+            URL url = getClass().getResource("/maps/fire/fire_ring.gif");
+            if (url == null) url = getClass().getResource("/maps/fire/fire_aura.gif");
             if (url != null) {
                 fireRingGif = new ImageIcon(url).getImage();
             }
@@ -206,9 +216,6 @@ public class FireArea extends MapArea {
         }
 
         // =====================================================================
-        // BƯỚC 2: PHÓNG TO VÀ CÂN CHỈNH ẢNH NỀN ĐẢO ĐỂ BỀ MẶT KHỚP LƯỚI Ô ĐẤT
-        // =====================================================================
-        // =====================================================================
         // BƯỚC 2: PHÓNG TO VÀ KÉO DÀI RIÊNG CHIỀU DỌC ĐỂ KHỚP BỀ MẶT ĐẢO
         // =====================================================================
         if (islandBgImg != null) {
@@ -262,6 +269,16 @@ public class FireArea extends MapArea {
         {9,0}, {9,1}, {0,0}, {0,1}, {5,9}, {6,9}
         // Nhìn tọa độ (r, c) màu xanh trên Đảo Lửa, ô nào đè lên đá/dung nham thì điền vào đây:
     };
+
+    @Override
+    public int getBarrenDrawHeight() {
+        return (int) (MAP1_HEIGHT * 1.7);
+    }
+
+    @Override
+    public int getBarrenOffsetY() {
+        return 120;
+    }
 
     @Override
     public boolean isPlantable(int r, int c) {

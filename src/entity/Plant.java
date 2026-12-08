@@ -1,5 +1,7 @@
 package entity;
 
+import core.AssetPaths;
+import data.ElementType;
 import map.ImageHelper;
 import state.PlayState;
 
@@ -21,11 +23,27 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 
+/*
+ * =============================================================================
+ * LỚP: Plant (Thực thể cây nguyên tố tự sản sinh năng lượng trên từng ô đất)
+ * -----------------------------------------------------------------------------
+ * - Vai trò trong game: Đại diện cho 1 cái cây cụ thể mà người chơi trồng trên
+ *   ô (row, col) của một hòn đảo. Mỗi cây tự biết cấp độ (Lv.1 - Lv.3), lượng
+ *   năng lượng sinh ra mỗi giây, hoạt ảnh đung đưa theo gió, hào quang nổ bùng
+ *   khi nâng cấp và các chữ số +NL bay lên trên ngọn.
+ * - Điểm sáng OOP: Đóng gói (Encapsulation) toàn bộ vòng đời & hiệu ứng của từng
+ *   cây vào 1 đối tượng độc lập; đồng thời chia sẻ bộ đệm đồ họa static (ALPHA_CACHE,
+ *   AURA_PAINTS) cho mọi đối tượng Plant để vẽ hàng trăm cây vẫn mượt 60 FPS.
+ * - Thứ tự đọc tiếp theo: Mở map/ImageHelper.java để hiểu cách cây biết được
+ *   chính xác tọa độ (isoX, isoY) của mình trên bản đồ 2.5D Isometric.
+ * =============================================================================
+ */
 public class Plant {
 
     private final int row;
     private final int col;
     private final int elementId;
+    private final ElementType elementType;
     private int level = 1;
 
     private BufferedImage imgLv1, imgLv2, imgLv3;
@@ -78,17 +96,10 @@ public class Plant {
     private static final Font LEVEL_FONT = new Font("Arial", Font.BOLD, 14);
     private static final Font BADGE_FONT = new Font("Arial", Font.BOLD, 13);
 
-    private static final Color[] ELEMENT_COLORS = {
-            Color.WHITE,
-            new Color(255, 140, 0),
-            new Color(0, 191, 255),
-            new Color(130, 110, 230),
-            new Color(180, 255, 220)
-    };
+    private static final int VFX_SLOTS = ElementType.values().length + 1;
 
     private static final Color FIRE_FLY_COLOR = new Color(255, 120, 20);
     private static final Color FIREFLY_CORE_COLOR = new Color(255, 255, 220);
-    private static final Color EARTH_COLOR = new Color(139, 69, 19);
 
     private static final Color BADGE_BG = new Color(15, 20, 30, 200);
     private static final Color BADGE_GOLD = new Color(255, 215, 0);
@@ -149,11 +160,11 @@ public class Plant {
     private static final float SHADOW_REF_RADIUS = 100f;
 
     private static final RadialGradientPaint[] AURA_PAINTS =
-            new RadialGradientPaint[ELEMENT_COLORS.length];
+            new RadialGradientPaint[VFX_SLOTS];
     private static final RadialGradientPaint[] FLASH_PAINTS =
-            new RadialGradientPaint[ELEMENT_COLORS.length];
+            new RadialGradientPaint[VFX_SLOTS];
     private static final Color[] PARTICLE_GLOW =
-            new Color[ELEMENT_COLORS.length];
+            new Color[VFX_SLOTS];
 
     private static final Shape AURA_SHAPE = new Ellipse2D.Float(
             -AURA_RADIUS, -AURA_RADIUS, AURA_RADIUS * 2, AURA_RADIUS * 2);
@@ -176,8 +187,9 @@ public class Plant {
     );
 
     static {
-        for (int i = 0; i < ELEMENT_COLORS.length; i++) {
-            Color c = ELEMENT_COLORS[i];
+        for (int i = 0; i < VFX_SLOTS; i++) {
+            ElementType type = ElementType.fromId(i);
+            Color c = (type != null) ? type.getPrimaryColor() : Color.WHITE;
             int r = c.getRed(), g = c.getGreen(), b = c.getBlue();
 
             AURA_PAINTS[i] = new RadialGradientPaint(
@@ -216,7 +228,8 @@ public class Plant {
         this.row = row;
         this.col = col;
         this.elementId = elementId;
-        this.vfxIndex = (elementId >= 1 && elementId <= 4) ? elementId : 0;
+        this.elementType = ElementType.fromId(elementId);
+        this.vfxIndex = (this.elementType != null) ? this.elementType.getId() : 0;
 
         this.animTick = row * 1.7 + col * 2.3;
 
@@ -236,16 +249,15 @@ public class Plant {
     }
 
     private void loadImages() {
-        String folder = switch (elementId) {
-            case 1 -> "map1";
-            case 2 -> "map2";
-            case 3 -> "map3";
-            default -> "map4";
-        };
-
-        imgLv1 = ImageHelper.getOrLoadImage("res/" + folder + "/plant_lv1.png");
-        imgLv2 = ImageHelper.getOrLoadImage("res/" + folder + "/plant_lv2.png");
-        imgLv3 = ImageHelper.getOrLoadImage("res/" + folder + "/plant_lv3.png");
+        if (elementType != null) {
+            imgLv1 = ImageHelper.getOrLoadImage(elementType.getPlantImagePath(1));
+            imgLv2 = ImageHelper.getOrLoadImage(elementType.getPlantImagePath(2));
+            imgLv3 = ImageHelper.getOrLoadImage(elementType.getPlantImagePath(3));
+        } else {
+            imgLv1 = ImageHelper.getOrLoadImage(AssetPaths.plant(elementId, 1));
+            imgLv2 = ImageHelper.getOrLoadImage(AssetPaths.plant(elementId, 2));
+            imgLv3 = ImageHelper.getOrLoadImage(AssetPaths.plant(elementId, 3));
+        }
     }
 
     private BufferedImage getCurrentImage() {
@@ -257,9 +269,12 @@ public class Plant {
     }
 
     private Color getVfxColor() {
-        return ELEMENT_COLORS[vfxIndex];
+        return elementType != null ? elementType.getPrimaryColor() : Color.WHITE;
     }
 
+    // === CƠ CHẾ SẢN LƯỢNG, NÂNG CẤP & HIỆU ỨNG NỔ CẤP ===
+
+    /** Sản lượng năng lượng gốc mỗi giây theo cấp độ (trước khi nhân thưởng mốc đảo, Avatar và Fever x2). */
     public double getBaseEnergyPerSecond() {
         return switch (level) {
             case 1 -> 0.1;
@@ -268,6 +283,7 @@ public class Plant {
         };
     }
 
+    /** Chi phí năng lượng để nâng lên cấp tiếp theo (Lv1->2: 3 NL, Lv2->3: 10 NL, Lv3: tối đa). */
     public int getUpgradeCost() {
         return switch (level) {
             case 1 -> 3;
@@ -276,6 +292,20 @@ public class Plant {
         };
     }
 
+    /** Đặt thẳng cấp độ khi tải dữ liệu từ file Save (không kích hoạt hiệu ứng nổ nâng cấp). */
+    public void setLevelDirect(int targetLevel) {
+        this.level = Math.max(1, Math.min(3, targetLevel));
+        this.badgeTextW = -1;
+        this.spawnScale = 1.0;
+        this.upgradeVfxActive = false;
+
+        if ((this.level == 2 && imgLv2 == null)
+                || (this.level == 3 && imgLv3 == null)) {
+            loadImages();
+        }
+    }
+
+    /** Tăng 1 cấp độ (tối đa Lv.3), đặt hiệu ứng nảy mầm và kích hoạt VFX hào quang/hạt nâng cấp. */
     public boolean upgrade() {
         if (level >= 3) {
             return false;
@@ -312,11 +342,15 @@ public class Plant {
         }
     }
 
+    // === VẼ CÂY, BÓNG ĐỔ, HIỆU ỨNG NÂNG CẤP & POPUP +NL ===
+
     public void draw(Graphics2D g2) {
+        // [Bước 1] Chuyển vị trí lưới (row, col) của cây sang tọa độ pixel Isometric trên bản đồ
         int isoX = ImageHelper.getIslandIsoX(elementId, row, col);
         int isoY = ImageHelper.getIslandIsoY(elementId, row, col);
-        int footY = isoY + (PlayState.TILE_H / 2);
+        int footY = isoY + (PlayState.TILE_H / 2); // Điểm gốc rễ chạm mặt ô đất
 
+        // [Bước 2] Tính thời gian đã trôi qua nếu cây đang phát hiệu ứng nâng cấp (tối đa 2 giây)
         long vfxElapsed = 0;
         if (upgradeVfxActive) {
             vfxElapsed = System.currentTimeMillis() - upgradeVfxStartTime;
@@ -325,28 +359,32 @@ public class Plant {
             }
         }
 
-        if (upgradeVfxActive || elementId == 1) {
+        if (upgradeVfxActive || elementType == ElementType.FIRE) {
             g2.setRenderingHint(
                     RenderingHints.KEY_ANTIALIASING,
                     RenderingHints.VALUE_ANTIALIAS_ON
             );
         }
 
+        // [Bước 3] Vẽ lớp hào quang & tia chớp nâng cấp nằm PHÍA SAU thân cây
         if (upgradeVfxActive) {
             drawUpgradeVfxBackground(g2, isoX, footY, vfxElapsed);
         }
 
-        if (elementId == 1) {
+        // [Bước 4] Vẽ thân cây theo phong cách riêng (cây Lửa có đom đóm & badge; các hệ khác tách gốc/tán đung đưa)
+        if (elementType == ElementType.FIRE) {
             drawFirePlant(g2, isoX, footY);
         } else {
             drawOtherPlant(g2, isoX, isoY);
         }
 
+        // [Bước 5] Vẽ 24 hạt năng lượng bắn tung lên phía TRƯỚC thân cây khi vừa nâng cấp
         if (upgradeVfxActive && vfxElapsed < UPGRADE_VFX_DURATION_MS) {
             drawUpgradeParticles(g2, isoX, footY, vfxElapsed);
         }
 
-        int popupAnchorY = (elementId == 1)
+        // [Bước 6] Vẽ các chữ số +NL bay lên trên ngọn cây
+        int popupAnchorY = (elementType == ElementType.FIRE)
                 ? (footY - FIRE_TARGET_H[level] - 26)
                 : (isoY - 84 - level * 15);
         drawEnergyPopups(g2, isoX, popupAnchorY);
@@ -429,6 +467,7 @@ public class Plant {
             spawnScale = Math.min(1.0, spawnScale + 0.06);
         }
 
+        // Sóng sin dao động mượt trong đoạn [-1, +1]: tạo hiệu ứng "thở" (phình/co 2%) và đung đưa qua lại
         double breathe = Math.sin(animTick * 2.0);
         int baseH = (int) (FIRE_TARGET_H[level] * spawnScale * (1.0 + breathe * 0.02));
         BufferedImage curImg = getCurrentImage();
@@ -443,6 +482,8 @@ public class Plant {
 
         drawSoftNaturalShadow(g2, isoX, footY - 8, baseW);
 
+        // Lưu AffineTransform trước khi xoay quanh gốc rễ (isoX, footY) và khôi phục ngay sau khi vẽ xong.
+        // Tại sao cần lưu & khôi phục? Vì g2.rotate() xoay toàn bộ hệ trục vẽ; nếu không trả lại, mọi cây vẽ sau sẽ bị xoay lệch theo!
         AffineTransform oldTransform = g2.getTransform();
         g2.rotate(Math.sin(animTick) * FIRE_SWAY_RAD[level], isoX, footY);
 
@@ -482,8 +523,10 @@ public class Plant {
             int splitDrawY = (int) (drawH * splitRatio);
             int right = drawX + drawW;
 
+            // Phần gốc cây (nửa dưới) vẽ cố định bám chặt vào mặt đất
             g2.drawImage(curImg, drawX, drawY + splitDrawY, right, drawY + drawH, 0, splitY, imgW, imgH, null);
 
+            // Phần tán cây (nửa trên) xoay nhẹ qua lại quanh khớp nối nhờ sóng sin(swayTimer) rồi khôi phục AffineTransform
             AffineTransform oldTransform = g2.getTransform();
             g2.rotate(Math.sin(swayTimer) * SPLIT_MAX_ANGLE_RAD[level], drawX + drawW / 2.0, drawY + splitDrawY);
             int overlapDrawH = (int) ((double) overlap / imgH * drawH);
@@ -493,11 +536,7 @@ public class Plant {
             int size = 30 + level * 20;
             int drawX = isoX - size / 2;
             int drawY = isoY - size + PlayState.TILE_H / 4;
-            g2.setColor(switch (elementId) {
-                case 2 -> Color.CYAN;
-                case 3 -> EARTH_COLOR;
-                default -> Color.GREEN;
-            });
+            g2.setColor(elementType != null ? elementType.getPrimaryColor() : Color.GREEN);
             g2.fillOval(drawX, drawY, size, size);
             g2.setColor(Color.WHITE);
             g2.drawOval(drawX, drawY, size, size);
@@ -663,6 +702,7 @@ public class Plant {
     public int getCol() { return col; }
     public int getLevel() { return level; }
     public int getElementId() { return elementId; }
+    public ElementType getElementType() { return elementType; }
 
     private static class UpgradeParticle {
         float offsetX, offsetY, vx, vy, maxLife, size;

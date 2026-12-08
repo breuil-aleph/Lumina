@@ -1,6 +1,8 @@
 package state;
 
+import core.AssetPaths;
 import core.GamePanel;
+import data.PlayerProgress;
 import map.ImageHelper;
 import ui.AvatarCollectionTab;
 import ui.LuminaTheme;
@@ -14,6 +16,18 @@ import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 
+/*
+ * =============================================================================
+ * LỚP: AvatarState (Khung cửa sổ Hồ sơ người chơi: Bộ Sưu Tập Avatar & Thống Kê)
+ * -----------------------------------------------------------------------------
+ * - Vai trò trong game: Hiện đè lên màn chơi khi người chơi bấm khung Avatar ở góc
+ *   dưới trái, cho phép chuyển qua lại giữa 2 tab (xem/mở khóa/đeo nhân vật và
+ *   xem bảng thống kê thành tích) rồi bấm Quay Lại để chơi tiếp.
+ * - Điểm sáng OOP: Kế thừa GameState và Kết hợp (Composition) với 2 lớp tab độc lập
+ *   (AvatarCollectionTab, PlayerStatsTab) để mỗi lớp chỉ lo đúng 1 phần giao diện (SRP).
+ * - Thứ tự đọc tiếp theo: Mở ui/AvatarCollectionTab.java và ui/PlayerStatsTab.java.
+ * =============================================================================
+ */
 public class AvatarState extends GameState {
 
     private static final int TAB_COLLECTION = 0;
@@ -73,25 +87,25 @@ public class AvatarState extends GameState {
         int contentH = footerY - contentY - 10;
         contentBounds = new Rectangle(popupX + padX, contentY, innerW, contentH);
 
-        popupBgImg     = loadMenuImg("popup_bg");
-        tabActiveImg   = loadMenuImg("tab_active");
-        tabInactiveImg = loadMenuImg("tab_inactive");
-        btnBackImg     = loadMenuImg("btn_back");
-        statusBarImg   = loadMenuImg("status_bar");
+        popupBgImg     = ImageHelper.getOrLoadAnyExt(AssetPaths.avatarMenuBase("popup_bg"));
+        tabActiveImg   = ImageHelper.getOrLoadAnyExt(AssetPaths.avatarMenuBase("tab_active"));
+        tabInactiveImg = ImageHelper.getOrLoadAnyExt(AssetPaths.avatarMenuBase("tab_inactive"));
+        btnBackImg     = ImageHelper.getOrLoadAnyExt(AssetPaths.avatarMenuBase("btn_back"));
+        statusBarImg   = ImageHelper.getOrLoadAnyExt(AssetPaths.avatarMenuBase("status_bar"));
 
         collectionTab = new AvatarCollectionTab(contentBounds);
-        collectionTab.syncWithPlayState(playState, true);
+        collectionTab.syncWithProgress(getProgress(), true);
         statsTab = new PlayerStatsTab(contentBounds);
     }
 
-    private BufferedImage loadMenuImg(String baseName) {
-        BufferedImage img = ImageHelper.getOrLoadImage("res/ui/avatar_menu/" + baseName + ".png");
-        if (img == null) img = ImageHelper.getOrLoadImage("res/ui/avatar_menu/" + baseName + ".jpg");
-        return img;
+    private PlayerProgress getProgress() {
+        return playState != null ? playState.getProgress() : null;
     }
 
     @Override
     public void update() {}
+
+    // === VẼ KHUNG POPUP & CHUYỂN TAB ===
 
     @Override
     public void draw(Graphics2D g2) {
@@ -129,9 +143,9 @@ public class AvatarState extends GameState {
                     activeTab == TAB_STATS, hoveredTab == TAB_STATS);
 
             if (activeTab == TAB_COLLECTION) {
-                collectionTab.draw(g, playState);
+                collectionTab.draw(g, getProgress());
             } else {
-                statsTab.draw(g, playState);
+                statsTab.draw(g, getProgress());
             }
 
             drawFooter(g);
@@ -217,6 +231,8 @@ public class AvatarState extends GameState {
         }
     }
 
+    // === XỬ LÝ CLICK & HOVER ===
+
     @Override
     public void mousePressed(int x, int y) {
         if (btnBack.contains(x, y)) {
@@ -237,7 +253,7 @@ public class AvatarState extends GameState {
         }
 
         if (activeTab == TAB_COLLECTION && contentBounds.contains(x, y)) {
-            String feedback = collectionTab.handleMousePressed(x, y, playState);
+            String feedback = collectionTab.handleMousePressed(x, y, getProgress());
             if (feedback != null) {
                 systemMessage = feedback;
             }

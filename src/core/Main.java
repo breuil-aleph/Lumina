@@ -24,18 +24,39 @@ import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.List;
 
+/*
+ * =============================================================================
+ * LỚP: Main (Điểm khởi chạy toàn bộ ứng dụng Lumina)
+ * -----------------------------------------------------------------------------
+ * - Vai trò trong game: Đây là "cánh cửa mở vào game" — nơi hệ điều hành gọi
+ *   hàm main() đầu tiên để dựng cửa sổ ứng dụng không viền, gắn thanh tiêu đề
+ *   tự vẽ có icon nét căng, đặt màn hình game (GamePanel) vào giữa rồi bấm nút
+ *   khởi động vòng lặp 60 FPS.
+ * - Điểm sáng OOP: Áp dụng nguyên lý Đơn trách nhiệm (SRP) — tách hẳn phần vỏ
+ *   cửa sổ Windows (JFrame, kéo cửa sổ, nút thu nhỏ/đóng) ra khỏi phần ruột
+ *   chạy game nằm trong GamePanel.
+ * - Thứ tự đọc tiếp theo: Mở core/GamePanel.java để xem vòng lặp 60 FPS và
+ *   hệ thống Camera hoạt động ra sao.
+ * =============================================================================
+ */
 public class Main {
     private static int dragOffsetX, dragOffsetY;
 
+    // === KHỞI TẠO CỬA SỔ ỨNG DỤNG (EDT) ===
+
     public static void main(String[] args) {
+        // [Bước 1] Đưa việc khởi tạo giao diện Swing lên luồng EDT (Event Dispatch Thread)
+        // Tại sao làm vậy? Vì Swing không an toàn đa luồng (not thread-safe), tạo JFrame trên EDT giúp tránh giật/treo UI.
         SwingUtilities.invokeLater(() -> {
+            // [Bước 2] Tạo cửa sổ chính cố định kích thước và tắt khung tiêu đề mặc định của Windows
             JFrame window = new JFrame("Lumina");
             window.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
             window.setResizable(false);
             window.setUndecorated(true); // Tắt thanh tiêu đề nhỏ mặc định của Windows
 
-            // 1. Nạp và tạo bộ Icon đa kích thước nét căng cho cả thanh tiêu đề lẫn Taskbar
-            BufferedImage rawIcon = ImageHelper.loadImage("res/general/icon.png");
+            // [Bước 3] Nạp icon ứng dụng và thu phóng sẵn nhiều kích cỡ (16px -> 256px)
+            // Tại sao tạo nhiều kích cỡ? Để Windows/Taskbar chọn đúng cỡ phù hợp mà không bị răng cưa hay mờ ảnh.
+            BufferedImage rawIcon = ImageHelper.loadImage(AssetPaths.APP_ICON);
             if (rawIcon != null) {
                 int[] sizes = { 16, 20, 24, 32, 40, 48, 64, 128, 256 };
                 List<Image> iconList = new ArrayList<>();
@@ -60,7 +81,7 @@ public class Main {
                 } catch (UnsupportedOperationException | SecurityException ignored) {}
             }
 
-            // 2. Tự vẽ thanh tiêu đề riêng (cao 38px, Icon 28x28 to rõ)
+            // [Bước 4] Tự vẽ thanh tiêu đề riêng cao 38px (thay thế thanh tiêu đề mặc định đã ẩn ở Bước 2)
             int titleBarH = 38;
             int iconSize = 28;
 
@@ -93,7 +114,7 @@ public class Main {
             };
             titleBar.setPreferredSize(new Dimension(GamePanel.WIDTH, titleBarH));
 
-            // Kéo thả thanh tiêu đề để di chuyển cửa sổ
+            // [Bước 5] Gắn bộ lắng nghe chuột để người chơi kéo thanh tiêu đề di chuyển cửa sổ
             MouseAdapter dragAdapter = new MouseAdapter() {
                 @Override
                 public void mousePressed(MouseEvent e) {
@@ -109,7 +130,7 @@ public class Main {
             titleBar.addMouseListener(dragAdapter);
             titleBar.addMouseMotionListener(dragAdapter);
 
-            // 3. Nút Thu nhỏ (–) và Đóng (×) góc phải (tự vẽ tâm chuẩn, không bao giờ mất chữ)
+            // [Bước 6] Tạo 2 nút Thu nhỏ (–) và Đóng (×) góc phải, ghép với GamePanel rồi bật vòng lặp game
             JButton btnMin = createTitleBtn("–", new Color(45, 65, 95));
             btnMin.setBounds(GamePanel.WIDTH - 80, 4, 36, 30);
             btnMin.addActionListener(e -> window.setState(Frame.ICONIFIED));
@@ -131,9 +152,12 @@ public class Main {
             window.setLocationRelativeTo(null);
             window.setVisible(true);
 
+            // [Bước 7] Khởi chạy luồng game 60 FPS (GamePanel.run)
             gamePanel.startGameThread();
         });
     }
+
+    // === TẠO NÚT THANH TIÊU ĐỀ TÙY BIẾN ===
 
     private static JButton createTitleBtn(String symbol, Color hoverBg) {
         JButton btn = new JButton() {

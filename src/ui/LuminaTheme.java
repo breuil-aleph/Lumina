@@ -1,5 +1,7 @@
 package ui;
 
+import core.GamePanel;
+import data.ElementType;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Font;
@@ -8,26 +10,27 @@ import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.Stroke;
 import java.awt.image.BufferedImage;
-import java.io.File;
-import java.io.IOException;
-import java.util.ArrayList;
-import java.util.List;
-import javax.imageio.ImageIO;
 
+/*
+ * =============================================================================
+ * LỚP: LuminaTheme (Bộ quy chuẩn giao diện & Hộp công cụ vẽ chữ/khung dùng chung)
+ * -----------------------------------------------------------------------------
+ * - Vai trò trong game: Là "bộ cẩm nang thiết kế" chứa bảng màu vàng-ngọc đặc trưng
+ *   của Lumina, font chữ, hàm căn giữa chữ, đổ bóng chữ, tự xuống dòng (word-wrap)
+ *   và hàm vẽ ảnh vừa khung giữ nguyên tỉ lệ khung hình.
+ * - Điểm sáng OOP: Nguyên lý DRY (tái sử dụng ở hơn 9 màn hình khác nhau thay vì
+ *   mỗi lớp tự viết lại vòng lặp ngắt dòng chữ) kết hợp lớp tiện ích final bất biến.
+ * - Thứ tự đọc tiếp theo: Mở ui/PlayHUD.java để xem cách dựng thanh HUD trên màn chơi.
+ * =============================================================================
+ */
 public final class LuminaTheme {
 
-    // Bảng màu chủ đạo Lumina
-    public static final Color BG_DEEP_TEAL       = new Color(11, 28, 32);       // #0B1C20
-    public static final Color BG_PANEL_DARK      = new Color(15, 36, 42);
-    public static final Color BG_CARD            = new Color(19, 44, 50);
-    public static final Color BG_CARD_HOVER      = new Color(26, 58, 66);
-    public static final Color BG_CARD_SELECTED   = new Color(32, 74, 82);
+    // === BẢNG MÀU CHỦ ĐẠO LUMINA ===
 
+    public static final Color BG_DEEP_TEAL       = new Color(11, 28, 32);       // #0B1C20
     public static final Color BORDER_GOLD        = new Color(201, 162, 75);     // #C9A24B
     public static final Color BORDER_GOLD_LIGHT  = new Color(242, 212, 130);
     public static final Color BORDER_GOLD_DIM    = new Color(125, 102, 54);
-    public static final Color ACCENT_EMERALD     = new Color(30, 107, 91);      // #1E6B5B
-    public static final Color ACCENT_EMERALD_HI  = new Color(46, 148, 126);
 
     public static final Color TEXT_PRIMARY       = new Color(242, 246, 245);
     public static final Color TEXT_SECONDARY     = new Color(175, 200, 202);
@@ -35,48 +38,22 @@ public final class LuminaTheme {
     public static final Color TEXT_GOLD          = new Color(255, 224, 130);
     public static final Color TEXT_SHADOW        = new Color(0, 0, 0, 200);
 
-    // Màu 4 nguyên tố (đồng bộ với PlayHUD)
-    public static final Color ELEM_FIRE          = new Color(255, 120, 80);
-    public static final Color ELEM_WATER         = new Color(80, 180, 255);
-    public static final Color ELEM_EARTH         = new Color(210, 140, 80);
-    public static final Color ELEM_WIND          = new Color(100, 255, 150);
+    // Màu trung tính mặc định khi không thuộc 4 nguyên tố
     public static final Color ELEM_NEUTRAL       = new Color(225, 215, 255);
 
     private LuminaTheme() {}
 
+    // === TRA CỨU MÀU & TÊN NGUYÊN TỐ QUA ELEMENTTYPE ===
+
     public static Color getElementColor(int elementId) {
-        return switch (elementId) {
-            case 1 -> ELEM_FIRE;
-            case 2 -> ELEM_WATER;
-            case 3 -> ELEM_EARTH;
-            case 4 -> ELEM_WIND;
-            default -> ELEM_NEUTRAL;
-        };
+        return ElementType.getPrimaryColorById(elementId, ELEM_NEUTRAL);
     }
 
     public static String getElementName(int elementId) {
-        return switch (elementId) {
-            case 1 -> "Lửa";
-            case 2 -> "Nước";
-            case 3 -> "Sét";
-            case 4 -> "Gió";
-            default -> "Cổ Đạo";
-        };
+        return ElementType.getDisplayNameById(elementId, "Cổ Đạo");
     }
 
-    /**
-     * Tải ảnh tùy chọn từ ổ đĩa; trả về null nếu chưa có file để dùng Graphics2D fallback.
-     */
-    public static BufferedImage loadOptionalAsset(String path) {
-        if (path == null || path.isEmpty()) return null;
-        try {
-            File f = new File(path);
-            if (!f.exists() || !f.isFile()) return null;
-            return ImageIO.read(f);
-        } catch (IOException | SecurityException e) {
-            return null;
-        }
-    }
+    // === VẼ KHUNG & ẢNH GIỮ TỈ LỆ ===
 
     /**
      * Vẽ khung viền đôi chạm vàng/đồng đặc trưng của Lumina.
@@ -108,16 +85,6 @@ public final class LuminaTheme {
         g.setStroke(oldStroke);
     }
 
-    public static void drawSimpleCard(Graphics2D g, Rectangle r, Color fill, Color border, int arc) {
-        Stroke oldStroke = g.getStroke();
-        g.setColor(fill);
-        g.fillRoundRect(r.x, r.y, r.width, r.height, arc, arc);
-        g.setStroke(new BasicStroke(1.5f));
-        g.setColor(border);
-        g.drawRoundRect(r.x, r.y, r.width, r.height, arc, arc);
-        g.setStroke(oldStroke);
-    }
-
     public static void drawImageFit(Graphics2D g, BufferedImage image, int x, int y, int width, int height) {
         if (image == null || image.getWidth() <= 0 || image.getHeight() <= 0) return;
         double scale = Math.min((double) width / image.getWidth(), (double) height / image.getHeight());
@@ -128,6 +95,8 @@ public final class LuminaTheme {
         g.drawImage(image, drawX, drawY, drawW, drawH, null);
     }
 
+    // === VẼ CHỮ, CĂN GIỮA & NGẮT DÒNG TỰ ĐỘNG ===
+
     public static void drawShadowedText(Graphics2D g, String text, int x, int y, Color color) {
         if (text == null) return;
         g.setColor(TEXT_SHADOW);
@@ -137,24 +106,48 @@ public final class LuminaTheme {
     }
 
     public static void drawCenteredText(Graphics2D g, String text, Rectangle r, Color color) {
+        drawCenteredText(g, text, r, 0, color);
+    }
+
+    public static void drawCenteredText(Graphics2D g, String text, Rectangle r, int offsetX, Color color) {
         if (text == null) return;
         FontMetrics fm = g.getFontMetrics();
-        int tx = r.x + (r.width - fm.stringWidth(text)) / 2;
+        int tx = r.x + (r.width - fm.stringWidth(text)) / 2 + offsetX;
         int ty = r.y + (r.height + fm.getAscent() - fm.getDescent()) / 2;
         drawShadowedText(g, text, tx, ty, color);
     }
 
-    public static int drawWrappedText(Graphics2D g, String text, int x, int y, int maxWidth, int lineHeight, Color color) {
+    public static void drawCenteredText(Graphics2D g, String text, Font font, Color color, int y) {
+        if (text == null) return;
+        g.setFont(font);
+        g.setColor(color);
+        FontMetrics fm = g.getFontMetrics();
+        int x = (GamePanel.WIDTH - fm.stringWidth(text)) / 2;
+        g.drawString(text, x, y);
+    }
+
+    public static void drawCenteredText(Graphics2D g, String text, Rectangle r, Font font, Color color) {
+        if (text == null) return;
+        g.setFont(font);
+        g.setColor(color);
+        FontMetrics fm = g.getFontMetrics();
+        int tx = r.x + (r.width - fm.stringWidth(text)) / 2;
+        int ty = r.y + (r.height - fm.getHeight()) / 2 + fm.getAscent();
+        g.drawString(text, tx, ty);
+    }
+
+    public static int drawWrappedTextPlain(Graphics2D g, String text, int x, int y, int maxWidth, int lineHeight, Color color) {
         if (text == null || text.isEmpty()) return y;
         FontMetrics fm = g.getFontMetrics();
-        String[] words = text.split(" ");
+        String[] words = text.split("\\s+");
         StringBuilder line = new StringBuilder();
         int currY = y;
 
+        g.setColor(color);
         for (String w : words) {
             String test = line.length() == 0 ? w : line + " " + w;
             if (fm.stringWidth(test) > maxWidth && line.length() > 0) {
-                drawShadowedText(g, line.toString(), x, currY, color);
+                g.drawString(line.toString(), x, currY);
                 currY += lineHeight;
                 line = new StringBuilder(w);
             } else {
@@ -162,7 +155,7 @@ public final class LuminaTheme {
             }
         }
         if (line.length() > 0) {
-            drawShadowedText(g, line.toString(), x, currY, color);
+            g.drawString(line.toString(), x, currY);
             currY += lineHeight;
         }
         return currY;
@@ -181,17 +174,6 @@ public final class LuminaTheme {
             }
         }
         return ellipsis;
-    }
-
-    public static List<String> getDefaultAvatarIds() {
-        List<String> ids = new ArrayList<>();
-        ids.add("lumi");
-        ids.add("fire_spirit");
-        ids.add("aqua_spirit");
-        ids.add("terra_guard");
-        ids.add("zephyr");
-        ids.add("sage_ancient");
-        return ids;
     }
 
     public static Font fontBold(int size) {

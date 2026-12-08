@@ -1,7 +1,9 @@
 package state;
 
 import audio.SoundManager;
+import core.AssetPaths;
 import map.ImageHelper;
+import ui.LuminaTheme;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.FontMetrics;
@@ -10,10 +12,21 @@ import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.InputStream;
-import java.util.HashMap;
-import java.util.Map;
 import javax.imageio.ImageIO;
 
+/*
+ * =============================================================================
+ * LỚP: MenuState (Màn hình Menu chính — Cửa ngõ chọn New Game / Load / Settings)
+ * -----------------------------------------------------------------------------
+ * - Vai trò trong game: Là sảnh chính sau màn Intro, cho phép người chơi bắt đầu
+ *   hành trình mới, tải bản lưu cũ, bật/tắt âm thanh trong hộp thoại Settings hoặc
+ *   thoát trò chơi.
+ * - Điểm sáng OOP: Kế thừa GameState và tái sử dụng hàm vẽ chuẩn LuminaTheme +
+ *   hệ thống nạp ảnh có dự phòng (có ảnh nút thì vẽ ảnh, thiếu ảnh thì tự vẽ nút đẹp).
+ * - Thứ tự đọc tiếp theo: Mở state/StoryState.java (khi chọn New Game) hoặc
+ *   state/SaveLoadState.java (khi chọn Load Game).
+ * =============================================================================
+ */
 public class MenuState extends GameState {
     private BufferedImage bgImage;
 
@@ -30,8 +43,6 @@ public class MenuState extends GameState {
     private Rectangle modalBtnAudio = new Rectangle(285, 275, 230, 50);
     private Rectangle modalBtnClose = new Rectangle(518, 122, 30, 30);
     private int lastMouseX = -1, lastMouseY = -1;
-
-    private final Map<String, BufferedImage> trimmedCache = new HashMap<>();
     private int timer = 0;
 
     public MenuState(GameStateManager gsm) {
@@ -44,7 +55,7 @@ public class MenuState extends GameState {
         SoundManager.setAmbientDesired(false);
 
         try {
-            InputStream is = getClass().getResourceAsStream("/menu/bg_menu.png");
+            InputStream is = getClass().getResourceAsStream("/ui/menu/bg_menu.png");
             if (is != null) {
                 bgImage = ImageIO.read(is);
             }
@@ -52,7 +63,7 @@ public class MenuState extends GameState {
             System.err.println("Dùng nền mặc định nếu chưa có bg_menu.png");
         }
         if (bgImage == null) {
-            bgImage = ImageHelper.getOrLoadImage("res/menu/bg_menu.png");
+            bgImage = ImageHelper.getOrLoadImage(AssetPaths.MENU_BG);
         }
 
         int btnWidth = 270;
@@ -74,6 +85,8 @@ public class MenuState extends GameState {
         timer++;
     }
 
+    // === VẼ MENU CHÍNH & HỘP THOẠI SETTINGS ===
+
     @Override
     public void draw(Graphics2D g2) {
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
@@ -93,7 +106,7 @@ public class MenuState extends GameState {
         double titleFloatY = Math.sin(timer * 0.05) * 5.0;
         drawLuminaTitle(g2, "LUMINA", (int) (115 + titleFloatY));
 
-        drawCenteredText(g2, "A Magic Garden Adventure", new Font("Arial", Font.ITALIC, 14),
+        LuminaTheme.drawCenteredText(g2, "A Magic Garden Adventure", new Font("Arial", Font.ITALIC, 14),
                 new Color(200, 240, 220), (int) (145 + titleFloatY));
 
         drawMenuButtonPass(g2, false);
@@ -110,17 +123,17 @@ public class MenuState extends GameState {
         boolean hSet = hoverSetting && !isSettingsOpen;
         boolean hExit = hoverExit && !isSettingsOpen;
 
-        if (hNew == hoveredPass)  drawMenuImageOrFallbackButton(g2, btnNew, "res/ui/btn_newgame", "New Game", hNew);
-        if (hLoad == hoveredPass) drawMenuImageOrFallbackButton(g2, btnLoad, "res/ui/btn_load", "Load Game", hLoad);
-        if (hSet == hoveredPass)  drawMenuImageOrFallbackButton(g2, btnSetting, "res/ui/btn_setting", "Settings", hSet);
-        if (hExit == hoveredPass) drawMenuImageOrFallbackButton(g2, btnExit, "res/ui/btn_exit", "Exit", hExit);
+        if (hNew == hoveredPass)  drawMenuImageOrFallbackButton(g2, btnNew, AssetPaths.MENU_BTN_NEWGAME, "New Game", hNew);
+        if (hLoad == hoveredPass) drawMenuImageOrFallbackButton(g2, btnLoad, AssetPaths.BTN_LOAD, "Load Game", hLoad);
+        if (hSet == hoveredPass)  drawMenuImageOrFallbackButton(g2, btnSetting, AssetPaths.MENU_BTN_SETTING, "Settings", hSet);
+        if (hExit == hoveredPass) drawMenuImageOrFallbackButton(g2, btnExit, AssetPaths.MENU_BTN_EXIT, "Exit", hExit);
     }
 
     private void drawSettingsModal(Graphics2D g2) {
         g2.setColor(new Color(0, 0, 0, 175));
         g2.fillRect(0, 0, 800, 600);
 
-        BufferedImage sBg = loadTrimmedImg("res/ui/settings_bg", false);
+        BufferedImage sBg = ImageHelper.getOrLoadAnyExt(AssetPaths.SETTINGS_BG);
         if (sBg != null) {
             g2.drawImage(sBg, modalBox.x, modalBox.y, modalBox.width, modalBox.height, null);
         } else {
@@ -130,7 +143,7 @@ public class MenuState extends GameState {
             g2.drawRoundRect(modalBox.x, modalBox.y, modalBox.width, modalBox.height, 22, 22);
         }
 
-        BufferedImage closeImg = loadTrimmedImg("res/ui/btn_close", true);
+        BufferedImage closeImg = ImageHelper.getOrLoadTrimmed(AssetPaths.BTN_CLOSE);
         if (closeImg != null) {
             g2.drawImage(closeImg, modalBtnClose.x, modalBtnClose.y, modalBtnClose.width, modalBtnClose.height, null);
         } else {
@@ -141,53 +154,21 @@ public class MenuState extends GameState {
             g2.drawString("X", modalBtnClose.x + 10, modalBtnClose.y + 20);
         }
 
-        drawMenuImageOrFallbackButton(g2, modalBtnLoad, "res/ui/btn_load", "Load Game",
+        drawMenuImageOrFallbackButton(g2, modalBtnLoad, AssetPaths.BTN_LOAD, "Load Game",
                 modalBtnLoad.contains(lastMouseX, lastMouseY));
 
         boolean isSoundOn = SoundManager.isEnabled();
         drawMenuImageOrFallbackButton(
                 g2,
                 modalBtnAudio,
-                isSoundOn ? "res/ui/btn_sound_on" : "res/ui/btn_sound_off",
+                isSoundOn ? AssetPaths.BTN_SOUND_ON : AssetPaths.BTN_SOUND_OFF,
                 isSoundOn ? "Sound: On" : "Sound: Off",
                 modalBtnAudio.contains(lastMouseX, lastMouseY)
         );
     }
 
-    private BufferedImage loadTrimmedImg(String basePath, boolean trim) {
-        String key = basePath + "_" + trim;
-        if (trimmedCache.containsKey(key)) {
-            return trimmedCache.get(key);
-        }
-        BufferedImage img = ImageHelper.getOrLoadImage(basePath + ".png");
-        if (img == null) img = ImageHelper.getOrLoadImage(basePath + ".jpg");
-        if (img != null && trim) {
-            img = trimTransparentBounds(img);
-        }
-        trimmedCache.put(key, img);
-        return img;
-    }
-
-    private static BufferedImage trimTransparentBounds(BufferedImage src) {
-        if (src == null || !src.getColorModel().hasAlpha()) return src;
-        int w = src.getWidth(), h = src.getHeight();
-        int minX = w, minY = h, maxX = -1, maxY = -1;
-        for (int y = 0; y < h; y++) {
-            for (int x = 0; x < w; x++) {
-                if (((src.getRGB(x, y) >>> 24) & 0xFF) > 12) {
-                    if (x < minX) minX = x;
-                    if (x > maxX) maxX = x;
-                    if (y < minY) minY = y;
-                    if (y > maxY) maxY = y;
-                }
-            }
-        }
-        if (maxX < minX || maxY < minY) return src;
-        return src.getSubimage(minX, minY, maxX - minX + 1, maxY - minY + 1);
-    }
-
     private void drawMenuImageOrFallbackButton(Graphics2D g2, Rectangle rect, String basePath, String text, boolean isHovered) {
-        BufferedImage img = loadTrimmedImg(basePath, true);
+        BufferedImage img = ImageHelper.getOrLoadTrimmed(basePath);
         if (img != null) {
             int expandW = isHovered ? 10 : 0;
             int expandH = isHovered ? 4 : 0;
@@ -260,13 +241,7 @@ public class MenuState extends GameState {
         g2.drawString(text, textX, textY);
     }
 
-    private void drawCenteredText(Graphics2D g2, String text, Font font, Color color, int y) {
-        g2.setFont(font);
-        g2.setColor(color);
-        FontMetrics fm = g2.getFontMetrics();
-        int x = (800 - fm.stringWidth(text)) / 2;
-        g2.drawString(text, x, y);
-    }
+    // === XỬ LÝ DI CHUỘT & CLICK NÚT MENU ===
 
     @Override
     public void mouseMoved(int x, int y) {
