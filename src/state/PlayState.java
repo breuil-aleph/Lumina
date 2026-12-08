@@ -1,5 +1,6 @@
 package state;
 
+import audio.SoundManager;
 import core.GamePanel;
 import data.PlayerStats;
 import data.SaveData;
@@ -12,6 +13,7 @@ import map.TempleArea;
 import map.WaterArea;
 import map.WindArea;
 import ui.AvatarDialogueBubble;
+import ui.LuminaFeaturesUI;
 import ui.PlayHUD;
 import java.awt.Color;
 import java.awt.Font;
@@ -59,10 +61,11 @@ public class PlayState extends GameState {
     private TempleArea templeArea;
     private MapArea[] islandAreas = new MapArea[5];
     private AvatarDialogueBubble avatarDialogueBubble;
+    private LuminaFeaturesUI featuresUI;
 
+    private BufferedImage[] barrenIslandImgs = new BufferedImage[5];
     private Plant[][][] plants = new Plant[5][ISLAND_SIZE][ISLAND_SIZE];
 
-    private double difficultyMultiplier = 1.0;
     private int[] seeds = new int[5];
     private double[] energies = new double[5];
     private boolean[] mapUnlocked = { true, true, false, false, false };
@@ -76,6 +79,43 @@ public class PlayState extends GameState {
     private long endingStageChangedAt = 0;
     private BufferedImage[] endingBgImages = new BufferedImage[5];
     private int endingDialogueIndex = 0;
+
+    private BufferedImage victoryEndingImg;
+    private boolean isVictoryScreenActive = false;
+    private long victoryScreenStartMs = 0;
+    private static final String VICTORY_TITLE = "CỤ BẢO HỘ LUMOS  •  CHÚC MỪNG PHÁ ĐẢO LUMINA!";
+    private static final String VICTORY_TEXT = "Tuyệt vời quá, Lữ Khách huyền thoại! Cả bốn hòn đảo Lửa – Băng – Sấm – Gió đã trọn vẹn thức giấc, cuốn Sách Thánh thất lạc đã trở về và Cây Thần Ánh Sáng nay bừng nở rực rỡ hơn bao giờ hết! Chúc mừng bạn đã hồi sinh Đảo Thần và chính thức PHÁ ĐẢO GAME LUMINA!";
+
+    private BufferedImage[] mapUnlockImages = new BufferedImage[5];
+    private boolean[] mapUnlockShown = { true, false, false, false, false };
+    private int activeUnlockCutsceneId = -1;
+    private long unlockCutsceneStartMs = 0;
+
+    private static final String[] MAP_UNLOCK_TITLES = {
+        "",
+        "HỎA TINH ĐẢO  •  Ngọn Lửa Khởi Nguyên",
+        "BĂNG TUYẾT ĐẢO  •  Cực Quang Thức Giấc",
+        "LÔI ĐÌNH ĐẢO  •  Nhịp Đập Sấm Rền",
+        "PHONG VÂN ĐẢO  •  Khúc Ca Gió Ngàn"
+    };
+
+    private static final String[] MAP_UNLOCK_DIALOGUES = {
+        "",
+        "Giữa màn sương lạnh lẽo của đại phong ấn, trái tim dung nham nơi Hỏa Tinh Đảo vẫn kiêu hãnh rực cháy! Hãy gieo mầm trên thềm đá đỏ — để từng đốm lửa sinh mệnh thắp lại nhịp thở đầu tiên cho Cây Thần!",
+        "Làn sương ngủ đông ngàn năm vỡ tan dưới dải cực quang xanh biếc! Băng Tuyết Đảo cựa mình tỉnh giấc — nơi những tháp pha lê ngân vang khúc hát tinh khôi, kết tinh dòng linh lực mát lành truyền về Đảo Thần!",
+        "Một tia chớp tím xé toạc bầu trời tĩnh mịch, đánh thức viên Lôi Cầu cổ xưa đang say ngủ! Giữa tiếng sấm vang vọng vách đá thạch anh, luồng sinh khí mãnh liệt như mạch điện sống đang cuộn trào trở lại!",
+        "Ngọn gió ngọc lục bảo cuốn phăng bức màn phong ấn cuối cùng, trả lại bầu trời nắng ấm cho Phong Vân Đảo! Bốn nguồn linh khí đất trời nay đã hội tụ — thời khắc tìm Sách Thánh hồi sinh Cây Thần đã điểm!"
+    };
+
+    private static final Color[] MAP_UNLOCK_PRIMARY = {
+        Color.WHITE, new Color(255, 185, 75), new Color(125, 235, 255), new Color(215, 155, 255), new Color(120, 250, 210)
+    };
+    private static final Color[] MAP_UNLOCK_SECONDARY = {
+        Color.GRAY, new Color(255, 90, 30), new Color(50, 165, 255), new Color(155, 70, 255), new Color(45, 200, 165)
+    };
+    private static final Color[] MAP_UNLOCK_TINT = {
+        new Color(18, 22, 34), new Color(32, 16, 14), new Color(12, 24, 42), new Color(24, 14, 40), new Color(12, 30, 28)
+    };
 
     private final String[][] endingDialogues = {
         { "Sách Phép Cổ", "Trang sách cổ phát sáng rực rỡ! Phong ấn ngàn năm bao phủ Đền Trung Tâm đang bắt đầu rung chuyển..." },
@@ -93,7 +133,7 @@ public class PlayState extends GameState {
     private Rectangle btnAvatar, btnGacha, btnReadBook;
     private static final int AVATAR_BOX_SIZE = 103;
     private static final int GACHA_BTN_SIZE = 130;
-    private static final int TILE_POPUP_BTN_SIZE = 150;
+    private static final int TILE_POPUP_BTN_SIZE = 100;
     private static final int GACHA_MARGIN_RIGHT = 8;
     private static final int GACHA_MARGIN_BOTTOM = 8;
     private static final int AVATAR_OFFSET_X = 0;
@@ -107,7 +147,6 @@ public class PlayState extends GameState {
     private boolean isSettingsModalOpen = false;
     private Rectangle settingsModalBox;
     private Rectangle btnModalSave, btnModalLoad, btnModalSetting, btnModalMainMenu, btnModalClose;
-    private String settingsNotice = "";
 
     private BufferedImage iconPlantImg, iconUpgradeImg, iconDigImg;
     private Rectangle popupPlantBounds = new Rectangle();
@@ -124,6 +163,8 @@ public class PlayState extends GameState {
 
     private PlayerStats playerStats = new PlayerStats();
     private long lastSecondMillis;
+    private long lastFloatingTextMs = 0;
+    private int popCursor = 0;
 
     private String activeAvatarId = "lumi";
     private BufferedImage[] avatarChibiImages = new BufferedImage[6];
@@ -134,22 +175,20 @@ public class PlayState extends GameState {
     };
 
     public PlayState(GameStateManager gsm) {
-        this(gsm, 1.0);
-    }
-
-    public PlayState(GameStateManager gsm, double difficultyMultiplier) {
         super(gsm);
-        this.difficultyMultiplier = difficultyMultiplier;
         init();
     }
 
     public void initDefaultNewGame() {
         this.activeAvatarId = "lumi";
         this.mapUnlocked = new boolean[]{ true, true, false, false, false };
-        this.seeds = new int[]{ 0, 5, 0, 0, 0 };        // Đầu game: 5 hạt Lửa
-        this.energies = new double[]{ 0, 0, 0, 0, 0 }; // Đầu game: 0 NL
+        this.seeds = new int[]{ 0, 5, 0, 0, 0 };
+        this.energies = new double[]{ 0, 0, 0, 0, 0 };
         this.hasMagicBook = false;
         this.isEndingCompleted = false;
+        this.isVictoryScreenActive = false;
+        this.mapUnlockShown = new boolean[]{ true, false, false, false, false };
+        this.activeUnlockCutsceneId = -1;
     }
 
     @Override
@@ -179,23 +218,23 @@ public class PlayState extends GameState {
         );
         avatarFrameImg = ImageHelper.getOrLoadImage("res/ui/avatarFrame.png");
 
-        int mw = 300, mh = 340;
+        int mw = 320, mh = 440;
         int mx = (GamePanel.WIDTH - mw) / 2;
         int my = (GamePanel.HEIGHT - mh) / 2;
         settingsModalBox = new Rectangle(mx, my, mw, mh);
 
-        int bW = 220, bH = 44, bX = mx + (mw - bW) / 2;
-        btnModalSave     = new Rectangle(bX, my + 65, bW, bH);
-        btnModalLoad     = new Rectangle(bX, my + 120, bW, bH);
-        btnModalSetting  = new Rectangle(bX, my + 175, bW, bH);
-        btnModalMainMenu = new Rectangle(bX, my + 230, bW, bH);
-        btnModalClose    = new Rectangle(mx + mw - 38, my + 10, 28, 28);
+        int bW = 230, bH = 46, bX = mx + (mw - bW) / 2;
+        btnModalSave     = new Rectangle(bX, my + 70, bW, bH);
+        btnModalLoad     = new Rectangle(bX, my + 128, bW, bH);
+        btnModalSetting  = new Rectangle(bX, my + 186, bW, bH);
+        btnModalMainMenu = new Rectangle(bX, my + 244, bW, bH);
+        btnModalClose    = new Rectangle(mx + mw - 42, my + 12, 30, 30);
         btnReadBook      = new Rectangle(GamePanel.WIDTH - 240, GamePanel.HEIGHT - 90, 110, 70);
 
         playHUD = new PlayHUD();
         avatarDialogueBubble = new AvatarDialogueBubble();
+        featuresUI = new LuminaFeaturesUI();
 
-        // Trạng thái khởi đầu chuẩn đầu game: 5 hạt Lửa, chỉ mở Map 1
         seeds = new int[]{ 0, 5, 0, 0, 0 };
         energies = new double[]{ 0, 0, 0, 0, 0 };
         mapUnlocked = new boolean[]{ true, true, false, false, false };
@@ -208,6 +247,14 @@ public class PlayState extends GameState {
         for (int i = 0; i < 5; i++) {
             endingBgImages[i] = ImageHelper.getOrLoadImage("res/ending/end" + (i + 1) + ".png");
         }
+        for (int i = 1; i <= 4; i++) {
+            mapUnlockImages[i] = ImageHelper.getOrLoadImage("res/story/unlock_map" + i + ".jpg");
+            barrenIslandImgs[i] = ImageHelper.getOrLoadImage("res/map" + i + "/map" + i + "_island_barren.png");
+            if (barrenIslandImgs[i] == null) {
+                barrenIslandImgs[i] = ImageHelper.getOrLoadImage("res/map" + i + "/map" + i + "_island_barren.jpg");
+            }
+        }
+        victoryEndingImg = ImageHelper.getOrLoadImage("res/story/ending_victory.jpg");
         iconPlantImg = ImageHelper.getOrLoadImage("res/ui/btnPlant.png");
         iconUpgradeImg = ImageHelper.getOrLoadImage("res/ui/btnUpgrade.png");
         iconDigImg = ImageHelper.getOrLoadImage("res/ui/btnDig.png");
@@ -230,6 +277,48 @@ public class PlayState extends GameState {
 
         resetStatsTimer();
         loadChibiAvatarAssets();
+        SoundManager.playGameBgm();
+        SoundManager.setAmbientDesired(true);
+    }
+
+    public int getIslandPlantCount(int islandId) {
+        if (islandId < 1 || islandId > 4) return 0;
+        int count = 0;
+        for (int r = 0; r < ISLAND_SIZE; r++) {
+            for (int c = 0; c < ISLAND_SIZE; c++) {
+                if (plants[islandId][r][c] != null) count++;
+            }
+        }
+        return count;
+    }
+
+    public int getTotalPlantsAllIslands() {
+        int total = 0;
+        for (int i = 1; i <= 4; i++) total += getIslandPlantCount(i);
+        return total;
+    }
+
+    public void addEnergy(int elementId, double amount) {
+        if (elementId >= 1 && elementId <= 4) energies[elementId] += amount;
+    }
+
+    public void addSeeds(int elementId, int amount) {
+        if (elementId >= 1 && elementId <= 4) seeds[elementId] += amount;
+    }
+
+    public void smoothFocusIsland(int islandId) {
+        if (islandId >= 1 && !mapUnlocked[islandId]) return;
+        selectedIsland = -1;
+        int cx = ImageHelper.getIslandCenterX(islandId);
+        int cy = ImageHelper.getIslandCenterY(islandId);
+        if (islandId == 0) {
+            cy -= 700;
+        }
+        if (islandId != 0) {
+            cy -= 450;
+        }
+        double fitZoom = (islandId == 0) ? 0.22 : 0.19;
+        gsm.getGamePanel().smoothPanAndZoomTo(cx, cy, fitZoom);
     }
 
     public void resetStatsTimer() {
@@ -257,21 +346,56 @@ public class PlayState extends GameState {
             lastSecondMillis += passedSeconds * 1000;
         }
 
+        boolean showPlantPop = (now - lastFloatingTextMs >= 650L);
+        if (showPlantPop) {
+            lastFloatingTextMs = now;
+            popCursor++;
+        }
+        double feverMult = (featuresUI != null) ? featuresUI.getFeverMultiplier() : 1.0;
+
         for (int i = 1; i <= 4; i++) {
+            if (!mapUnlocked[i]) continue;
+            int count = getIslandPlantCount(i);
+            double islandHarmonyBonus = (count >= 15) ? 1.15 : (count >= 10 ? 1.07 : 1.0);
+            double avatarBonus = LuminaFeaturesUI.getAvatarEnergyMultiplier(getActiveAvatarId(), i);
+
             for (int r = 0; r < ISLAND_SIZE; r++) {
                 for (int c = 0; c < ISLAND_SIZE; c++) {
                     Plant p = plants[i][r][c];
                     if (p != null) {
-                        double gainPerTick = (p.getBaseEnergyPerSecond() * difficultyMultiplier) / 60.0;
+                        double perSec = p.getBaseEnergyPerSecond() * islandHarmonyBonus * avatarBonus * feverMult;
+                        double gainPerTick = perSec / 60.0;
                         int elemId = p.getElementId();
                         energies[elemId] += gainPerTick;
                         playerStats.addEnergyCollected(elemId, gainPerTick);
+
+                        if (showPlantPop && ((r * ISLAND_SIZE + c + popCursor) % 2 == 0 || p.getLevel() >= 2)) {
+                            p.spawnEnergyPopup(perSec * 0.65);
+                        }
                     }
                 }
             }
         }
+
+        if (featuresUI != null) {
+            featuresUI.update(now, this);
+        }
+
         if (!isReadingBook && avatarDialogueBubble != null) {
             avatarDialogueBubble.update(now, getActiveAvatarId());
+        }
+
+        if (activeUnlockCutsceneId == -1 && !isEndingActive) {
+            for (int isl = 1; isl <= 4; isl++) {
+                if (mapUnlocked[isl] && !mapUnlockShown[isl]) {
+                    mapUnlockShown[isl] = true;
+                    activeUnlockCutsceneId = isl;
+                    unlockCutsceneStartMs = now;
+                    selectedIsland = -1;
+                    focusCameraOnIsland(isl);
+                    break;
+                }
+            }
         }
     }
 
@@ -282,17 +406,30 @@ public class PlayState extends GameState {
         g2.translate(gsm.getGamePanel().cameraX, gsm.getGamePanel().cameraY);
 
         drawWorldBackground(g2);
+        if (featuresUI != null) {
+            featuresUI.drawCosmicBackdrop(g2);
+        }
         drawFiveFloatingIslands(g2);
+        if (featuresUI != null) {
+            featuresUI.drawWorldInteractiveEntities(g2);
+        }
 
         g2.setTransform(originalTransform);
 
-        if (isEndingActive) {
+        if (isVictoryScreenActive) {
+            drawVictoryEndingOverlay(g2);
+        } else if (activeUnlockCutsceneId >= 1 && activeUnlockCutsceneId <= 4) {
+            drawMapUnlockOverlay(g2, activeUnlockCutsceneId);
+        } else if (isEndingActive) {
             drawEndingStoryOverlay(g2);
         } else {
             if (!isSettingsModalOpen) {
                 drawTileActionPopup(g2);
             }
             drawStaticUI(g2);
+            if (featuresUI != null && !isSettingsModalOpen) {
+                featuresUI.drawStaticOverlays(g2, this, lastMouseX, lastMouseY);
+            }
             if (avatarDialogueBubble != null && !isSettingsModalOpen) {
                 avatarDialogueBubble.draw(g2, btnAvatar, GamePanel.WIDTH, GamePanel.HEIGHT);
             }
@@ -306,54 +443,84 @@ public class PlayState extends GameState {
         g2.setColor(new Color(0, 0, 0, 175));
         g2.fillRect(0, 0, GamePanel.WIDTH, GamePanel.HEIGHT);
 
-        g2.setColor(new Color(22, 28, 44, 245));
-        g2.fillRoundRect(settingsModalBox.x, settingsModalBox.y, settingsModalBox.width, settingsModalBox.height, 20, 20);
-        g2.setColor(new Color(255, 215, 0));
-        g2.setStroke(new java.awt.BasicStroke(2f));
-        g2.drawRoundRect(settingsModalBox.x, settingsModalBox.y, settingsModalBox.width, settingsModalBox.height, 20, 20);
-
-        g2.setFont(new Font("Arial", Font.BOLD, 20));
-        g2.setColor(new Color(255, 225, 120));
-        String title = "CÀI ĐẶT & HỆ THỐNG";
-        FontMetrics fm = g2.getFontMetrics();
-        g2.drawString(title, settingsModalBox.x + (settingsModalBox.width - fm.stringWidth(title)) / 2, settingsModalBox.y + 40);
-
-        g2.setColor(new Color(180, 50, 50));
-        g2.fillRoundRect(btnModalClose.x, btnModalClose.y, btnModalClose.width, btnModalClose.height, 8, 8);
-        g2.setColor(Color.WHITE);
-        g2.setFont(new Font("Arial", Font.BOLD, 14));
-        g2.drawString("X", btnModalClose.x + 9, btnModalClose.y + 19);
-
-        drawModalMenuButton(g2, btnModalSave, "SAVE GAME", new Color(40, 110, 175));
-        drawModalMenuButton(g2, btnModalLoad, "LOAD GAME", new Color(45, 135, 95));
-        drawModalMenuButton(g2, btnModalSetting, "SETTINGS", new Color(95, 75, 155));
-        drawModalMenuButton(g2, btnModalMainMenu, "MAIN MENU", new Color(165, 60, 60));
-
-        if (!settingsNotice.isEmpty()) {
-            g2.setFont(new Font("Arial", Font.ITALIC, 12));
-            g2.setColor(Color.YELLOW);
-            fm = g2.getFontMetrics();
-            g2.drawString(settingsNotice, settingsModalBox.x + (settingsModalBox.width - fm.stringWidth(settingsNotice)) / 2,
-                    settingsModalBox.y + settingsModalBox.height - 22);
+        BufferedImage sBg = ImageHelper.getOrLoadImage("res/ui/settings_bg.png");
+        if (sBg == null) sBg = ImageHelper.getOrLoadImage("res/ui/settings_bg.jpg");
+        if (sBg != null) {
+            g2.drawImage(sBg, settingsModalBox.x, settingsModalBox.y, settingsModalBox.width, settingsModalBox.height, null);
+        } else {
+            g2.setColor(new Color(14, 34, 28, 242));
+            g2.fillRoundRect(settingsModalBox.x, settingsModalBox.y, settingsModalBox.width, settingsModalBox.height, 22, 22);
+            g2.setColor(new Color(255, 215, 110));
+            g2.setStroke(new java.awt.BasicStroke(2f));
+            g2.drawRoundRect(settingsModalBox.x, settingsModalBox.y, settingsModalBox.width, settingsModalBox.height, 22, 22);
+            g2.setStroke(new java.awt.BasicStroke(1f));
         }
+
+        BufferedImage closeImg = ImageHelper.getOrLoadImage("res/ui/btn_close.png");
+        if (closeImg == null) closeImg = ImageHelper.getOrLoadImage("res/ui/btn_close.jpg");
+        if (closeImg != null) {
+            g2.drawImage(closeImg, btnModalClose.x, btnModalClose.y, btnModalClose.width, btnModalClose.height, null);
+        } else {
+            g2.setColor(new Color(175, 50, 50));
+            g2.fillRoundRect(btnModalClose.x, btnModalClose.y, btnModalClose.width, btnModalClose.height, 10, 10);
+            g2.setColor(Color.WHITE);
+            g2.setFont(new Font("Arial", Font.BOLD, 14));
+            g2.drawString("X", btnModalClose.x + 10, btnModalClose.y + 20);
+        }
+
+        drawModalMenuButton(g2, btnModalSave, "res/ui/btn_save", "Save Game");
+        drawModalMenuButton(g2, btnModalLoad, "res/ui/btn_load", "Load Game");
+
+        boolean isSoundOn = SoundManager.isEnabled();
+        drawModalMenuButton(
+                g2,
+                btnModalSetting,
+                isSoundOn ? "res/ui/btn_sound_on" : "res/ui/btn_sound_off",
+                isSoundOn ? "Sound: On" : "Sound: Off"
+        );
+
+        drawModalMenuButton(g2, btnModalMainMenu, "res/ui/btn_mainmenu", "Main Menu");
     }
 
     public void reopenSettingsModal() {
         this.isSettingsModalOpen = true;
-        this.settingsNotice = "";
     }
 
-    private void drawModalMenuButton(Graphics2D g2, Rectangle r, String text, Color bg) {
+    private void drawModalMenuButton(Graphics2D g2, Rectangle r, String baseImgPath, String text) {
         boolean hovered = r.contains(lastMouseX, lastMouseY);
-        g2.setColor(hovered ? bg.brighter() : bg);
-        g2.fillRoundRect(r.x, r.y, r.width, r.height, 12, 12);
-        g2.setColor(hovered ? Color.YELLOW : Color.WHITE);
-        g2.drawRoundRect(r.x, r.y, r.width, r.height, 12, 12);
+        int exp = hovered ? 8 : 0;
+        int x = r.x - exp;
+        int y = r.y - exp / 2;
+        int w = r.width + exp * 2;
+        int h = r.height + exp;
 
-        g2.setFont(new Font("Arial", Font.BOLD, 15));
+        BufferedImage btnImg = ImageHelper.getOrLoadImage(baseImgPath + ".png");
+        if (btnImg == null) btnImg = ImageHelper.getOrLoadImage(baseImgPath + ".jpg");
+        if (btnImg != null) {
+            g2.drawImage(btnImg, x, y, w, h, null);
+            return;
+        }
+
+        if (hovered) {
+            g2.setColor(new Color(255, 248, 220));
+            g2.fillRoundRect(x, y, w, h, 20, 20);
+            g2.setColor(new Color(255, 170, 0));
+            g2.drawRoundRect(x, y, w, h, 20, 20);
+            g2.drawRoundRect(x - 1, y - 1, w + 2, h + 2, 22, 22);
+            g2.setFont(new Font("Arial", Font.BOLD, 20));
+            g2.setColor(new Color(60, 30, 0));
+        } else {
+            g2.setColor(new Color(20, 45, 35, 210));
+            g2.fillRoundRect(x, y, w, h, 16, 16);
+            g2.setColor(new Color(90, 160, 130));
+            g2.drawRoundRect(x, y, w, h, 16, 16);
+            g2.setFont(new Font("Arial", Font.BOLD, 18));
+            g2.setColor(new Color(230, 245, 235));
+        }
+
         FontMetrics fm = g2.getFontMetrics();
-        int tx = r.x + (r.width - fm.stringWidth(text)) / 2;
-        int ty = r.y + (r.height + fm.getAscent()) / 2 - 2;
+        int tx = x + (w - fm.stringWidth(text)) / 2;
+        int ty = y + ((h - fm.getHeight()) / 2) + fm.getAscent();
         g2.drawString(text, tx, ty);
     }
 
@@ -420,8 +587,22 @@ public class PlayState extends GameState {
         return true;
     }
 
+    private void drawBarrenIslandIfNeeded(Graphics2D g2, int islandId, int plantCount) {
+        if (plantCount >= 5 || barrenIslandImgs[islandId] == null) return;
+        int cx = ImageHelper.getIslandCenterX(islandId);
+        int cy = ImageHelper.getIslandCenterY(islandId);
+        int w = (islandId == 2) ? WaterArea.MAP2_WIDTH : (ISLAND_SIZE * TILE_W);
+        int h = (islandId == 2) ? WaterArea.MAP2_HEIGHT : (int) (ISLAND_SIZE * TILE_H * (islandId == 1 ? 1.7 : 1.0));
+        int offsetY = (islandId == 1) ? 120 : 0;
+        g2.drawImage(barrenIslandImgs[islandId], cx - w / 2, cy - h / 2 + offsetY, w, h, null);
+    }
+
     private void drawFiveFloatingIslands(Graphics2D g2) {
-        // ĐẢO 0: ĐỀN THỜ TRUNG TÂM
+        int fireCount = getIslandPlantCount(1);
+        int waterCount = getIslandPlantCount(2);
+        int thunderCount = getIslandPlantCount(3);
+        int windCount = getIslandPlantCount(4);
+
         if (isEndingActive) {
             templeArea.drawSteppedTemple(g2, endingStage, endingStageChangedAt);
         } else if (isEndingCompleted) {
@@ -432,38 +613,25 @@ public class PlayState extends GameState {
         String templeText = (isEndingActive || isEndingCompleted) ? "ĐỀN THỜ TRUNG TÂM [ĐÃ HỒI SINH]" : "ĐỀN THỜ TRUNG TÂM [NIÊM PHONG]";
         drawIslandLabel(g2, templeText, TEMPLE_CENTER_X, TEMPLE_CENTER_Y + 520, new Color(255, 215, 0));
 
-        // 1. Đảo Lửa
-        fireArea.drawTiles(g2);
-        drawIslandLabel(g2, "ĐẢO LỬA [MỞ]",
-                ImageHelper.getIslandCenterX(1), ImageHelper.getIslandCenterY(1) + 800, Color.WHITE);
+        if (fireCount < 5 && barrenIslandImgs[1] != null) drawBarrenIslandIfNeeded(g2, 1, fireCount);
+        else fireArea.drawTiles(g2);
 
-        // 2. Đảo Nước
-        waterArea.drawTiles(g2);
-        drawIslandLabel(g2, "ĐẢO NƯỚC [" + (mapUnlocked[2] ? "MỞ" : "KHÓA") + "]",
-                ImageHelper.getIslandCenterX(2), ImageHelper.getIslandCenterY(2) + 800,
-                mapUnlocked[2] ? Color.CYAN : Color.GRAY);
+        if (waterCount < 5 && barrenIslandImgs[2] != null) drawBarrenIslandIfNeeded(g2, 2, waterCount);
+        else waterArea.drawTiles(g2);
 
-        // 3. Đảo Đất/Sét
-        thunderArea.drawTiles(g2);
-        drawIslandLabel(g2, "ĐẢO ĐẤT [" + (mapUnlocked[3] ? "MỞ" : "KHÓA") + "]",
-                ImageHelper.getIslandCenterX(3), ImageHelper.getIslandCenterY(3) + 800,
-                mapUnlocked[3] ? new Color(205, 133, 63) : Color.GRAY);
+        if (thunderCount < 5 && barrenIslandImgs[3] != null) drawBarrenIslandIfNeeded(g2, 3, thunderCount);
+        else thunderArea.drawTiles(g2);
 
-        // 4. Đảo Gió
         int windCx = ImageHelper.getIslandCenterX(4);
         int windCy = ImageHelper.getIslandCenterY(4);
-
         AffineTransform oldTransform = g2.getTransform();
         g2.translate(windCx, windCy);
         g2.scale(WIND_ISLAND_SCALE, WIND_ISLAND_SCALE);
         g2.translate(-windCx, -windCy);
 
-        windArea.drawTiles(g2);
+        if (windCount < 5 && barrenIslandImgs[4] != null) drawBarrenIslandIfNeeded(g2, 4, windCount);
+        else windArea.drawTiles(g2);
         g2.setTransform(oldTransform);
-
-        drawIslandLabel(g2, "ĐẢO GIÓ [" + (mapUnlocked[4] ? "MỞ" : "KHÓA") + "]",
-                ImageHelper.getIslandCenterX(4), ImageHelper.getIslandCenterY(4) + 800,
-                mapUnlocked[4] ? Color.GREEN : Color.GRAY);
 
         if (DEBUG_SHOW_GRID) {
             drawDebugAllGrids(g2);
@@ -482,12 +650,20 @@ public class PlayState extends GameState {
             }
         }
 
-        fireArea.drawObjects(g2);
-        waterArea.drawObjects(g2);
-        thunderArea.drawObjects(g2);
-        windArea.drawObjects(g2);
+        drawIslandObjectsWithStage(g2, 1, fireCount);
+        drawIslandObjectsWithStage(g2, 2, waterCount);
+        drawIslandObjectsWithStage(g2, 3, thunderCount);
+        drawIslandObjectsWithStage(g2, 4, windCount);
+
         if (templeArea != null) {
             templeArea.drawObjects(g2);
+        }
+
+        if (featuresUI != null) {
+            featuresUI.drawIslandProgressionAura(g2, 1, fireCount);
+            if (mapUnlocked[2]) featuresUI.drawIslandProgressionAura(g2, 2, waterCount);
+            if (mapUnlocked[3]) featuresUI.drawIslandProgressionAura(g2, 3, thunderCount);
+            if (mapUnlocked[4]) featuresUI.drawIslandProgressionAura(g2, 4, windCount);
         }
 
         for (int i = 1; i <= 4; i++) {
@@ -499,21 +675,39 @@ public class PlayState extends GameState {
             }
         }
 
-        thunderArea.drawOverlay(g2);
-        windArea.drawOverlay(g2);
+        if (thunderCount >= 10) {
+            java.awt.Composite oldC = g2.getComposite();
+            if (thunderCount < 15) g2.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, 0.5f));
+            thunderArea.drawOverlay(g2);
+            g2.setComposite(oldC);
+        }
+        if (windCount >= 10) {
+            java.awt.Composite oldC = g2.getComposite();
+            if (windCount < 15) g2.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, 0.5f));
+            windArea.drawOverlay(g2);
+            g2.setComposite(oldC);
+        }
 
-        // Phủ lớp sương mù phong ấn huyền ảo lên các đảo chưa mở khóa (Đảo 2, 3, 4)
         for (int isl = 2; isl <= 4; isl++) {
             drawLockedIslandFog(g2, isl);
         }
     }
 
-    /**
-     * Vẽ hiệu ứng sương mù mây trôi bồng bềnh che phủ các đảo chưa mở khóa (Đảo 2, 3, 4)
-     */
-    /**
-     * Vẽ hiệu ứng phong ấn ma thuật huyền ảo (màn sương tối + vòng tròn phép xoay nhẹ + đốm sáng)
-     */
+    private void drawIslandObjectsWithStage(Graphics2D g2, int islandId, int plantCount) {
+        if (plantCount < 10) return;
+        java.awt.Composite oldC = g2.getComposite();
+        if (plantCount < 15) {
+            g2.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, 0.5f));
+        }
+        switch (islandId) {
+            case 1 -> fireArea.drawObjects(g2);
+            case 2 -> waterArea.drawObjects(g2);
+            case 3 -> thunderArea.drawObjects(g2);
+            case 4 -> windArea.drawObjects(g2);
+        }
+        g2.setComposite(oldC);
+    }
+
     private void drawLockedIslandFog(Graphics2D g2, int islandId) {
         if (islandId < 2 || islandId > 4 || mapUnlocked[islandId]) return;
 
@@ -521,86 +715,147 @@ public class PlayState extends GameState {
         int centerY = ImageHelper.getIslandCenterY(islandId);
         double sec = System.currentTimeMillis() / 1000.0;
 
-        // Màu chủ đạo của từng đảo bị phong ấn: 2 = Xanh băng, 3 = Tím sấm, 4 = Xanh ngọc
         Color auraColor = switch (islandId) {
-            case 2 -> new Color(80, 170, 255);
-            case 3 -> new Color(175, 110, 255);
-            default -> new Color(90, 235, 185);
+            case 2 -> new Color(85, 185, 255);
+            case 3 -> new Color(185, 115, 255);
+            default -> new Color(85, 240, 190);
+        };
+        Color deepMistColor = switch (islandId) {
+            case 2 -> new Color(14, 24, 44);
+            case 3 -> new Color(24, 15, 42);
+            default -> new Color(12, 30, 32);
         };
 
         java.awt.Composite oldComp = g2.getComposite();
         java.awt.Stroke oldStroke = g2.getStroke();
+        java.awt.Paint oldPaint = g2.getPaint();
 
-        // 1. Màn sương tối mờ hình thoi phủ êm lên bề mặt đảo (vẫn thấy mờ dáng đảo bên dưới)
-        Polygon islandDiamond = getDiamondPolygon(centerX, centerY, ISLAND_SIZE * TILE_W + 400, ISLAND_SIZE * TILE_H + 250);
-        g2.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, 0.58f));
-        g2.setColor(new Color(12, 16, 28));
-        g2.fillPolygon(islandDiamond);
+        int coreRx = 2050;
+        int coreRy = 1150;
+        java.awt.geom.AffineTransform oldTx = g2.getTransform();
+        g2.translate(centerX, centerY);
+        g2.scale(1.0, (double) coreRy / coreRx);
 
-        // 2. Quầng sáng mờ tỏa từ tâm đảo
-        int glowR = 1350;
-        java.awt.RadialGradientPaint glow = new java.awt.RadialGradientPaint(
-                new java.awt.geom.Point2D.Float(centerX, centerY),
-                glowR,
-                new float[]{ 0.0f, 0.65f, 1.0f },
+        java.awt.RadialGradientPaint coreMist = new java.awt.RadialGradientPaint(
+                new java.awt.geom.Point2D.Float(0, 0),
+                coreRx,
+                new float[]{ 0.0f, 0.56f, 0.78f, 1.0f },
                 new Color[]{
-                    new Color(auraColor.getRed(), auraColor.getGreen(), auraColor.getBlue(), 85),
-                    new Color(auraColor.getRed(), auraColor.getGreen(), auraColor.getBlue(), 30),
-                    new Color(auraColor.getRed(), auraColor.getGreen(), auraColor.getBlue(), 0)
+                    new Color(deepMistColor.getRed(), deepMistColor.getGreen(), deepMistColor.getBlue(), 255),
+                    new Color(deepMistColor.getRed(), deepMistColor.getGreen(), deepMistColor.getBlue(), 248),
+                    new Color(deepMistColor.getRed(), deepMistColor.getGreen(), deepMistColor.getBlue(), 150),
+                    new Color(deepMistColor.getRed(), deepMistColor.getGreen(), deepMistColor.getBlue(), 0)
                 }
         );
         g2.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, 1.0f));
-        g2.setPaint(glow);
-        g2.fillOval(centerX - glowR, centerY - glowR / 2, glowR * 2, glowR);
+        g2.setPaint(coreMist);
+        g2.fillOval(-coreRx, -coreRx, coreRx * 2, coreRx * 2);
+        g2.setTransform(oldTx);
 
-        // 3. Vòng tròn phong ấn ma thuật (Elip 2:1 theo phối cảnh Isometric) xoay chậm
-        g2.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, 0.65f));
-        g2.setColor(auraColor);
-        g2.setStroke(new java.awt.BasicStroke(8f));
-        g2.drawOval(centerX - 1100, centerY - 550, 2200, 1100);
+        int cloudCount = 42;
+        for (int i = 0; i < cloudCount; i++) {
+            double ringRatio = (i < 14) ? 0.32 : ((i < 28) ? 0.68 : 0.96);
+            double baseAng = (i * 2.39996) + sec * (i % 2 == 0 ? 0.05 : -0.04);
+            double driftX = Math.sin(sec * 0.42 + i * 1.1) * 95.0;
+            double driftY = Math.cos(sec * 0.35 + i * 0.9) * 55.0;
 
-        float dashPhase = (float) ((sec * 45.0) % 120.0);
-        g2.setStroke(new java.awt.BasicStroke(10f, java.awt.BasicStroke.CAP_ROUND, java.awt.BasicStroke.JOIN_ROUND,
-                1f, new float[]{ 60f, 60f }, dashPhase));
-        g2.drawOval(centerX - 920, centerY - 460, 1840, 920);
+            double distX = ringRatio * 1360.0;
+            double distY = ringRatio * 740.0;
+            int cx = (int) (centerX + Math.cos(baseAng) * distX + driftX);
+            int cy = (int) (centerY + Math.sin(baseAng) * distY + driftY);
 
-        // 4. Các đốm tinh linh nhỏ bay lơ lửng quanh vùng phong ấn
-        for (int i = 0; i < 18; i++) {
-            double ang = (i * Math.PI * 2.0 / 18.0) + sec * 0.25;
-            double rx = 650 + (i % 3) * 260;
-            double ry = rx * 0.5;
-            int px = (int) (centerX + Math.cos(ang) * rx);
-            int py = (int) (centerY + Math.sin(ang) * ry - Math.sin(sec * 1.5 + i) * 40);
-            float a = (float) (0.35 + 0.45 * Math.sin(sec * 2.2 + i * 1.3));
-            g2.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, Math.max(0.1f, Math.min(0.9f, a))));
-            g2.setColor(Color.WHITE);
-            g2.fillOval(px - 10, py - 10, 20, 20);
+            int cRx = (i < 14) ? 740 : (540 + (i % 5) * 70);
+            int cRy = (int) (cRx * 0.62);
+
+            boolean brightWisp = (i % 3 == 0);
+            Color cCore = brightWisp
+                    ? new Color(
+                        Math.min(255, deepMistColor.getRed() + auraColor.getRed() / 3),
+                        Math.min(255, deepMistColor.getGreen() + auraColor.getGreen() / 3),
+                        Math.min(255, deepMistColor.getBlue() + auraColor.getBlue() / 3),
+                        190
+                    )
+                    : new Color(deepMistColor.getRed(), deepMistColor.getGreen(), deepMistColor.getBlue(), 235);
+
+            java.awt.geom.AffineTransform cloudTx = g2.getTransform();
+            g2.translate(cx, cy);
+            g2.scale(1.0, (double) cRy / cRx);
+            java.awt.RadialGradientPaint cloudPaint = new java.awt.RadialGradientPaint(
+                    new java.awt.geom.Point2D.Float(0, 0),
+                    cRx,
+                    new float[]{ 0.0f, 0.50f, 1.0f },
+                    new Color[]{
+                        cCore,
+                        new Color(cCore.getRed(), cCore.getGreen(), cCore.getBlue(), cCore.getAlpha() / 2),
+                        new Color(cCore.getRed(), cCore.getGreen(), cCore.getBlue(), 0)
+                    }
+            );
+            g2.setPaint(cloudPaint);
+            g2.fillOval(-cRx, -cRx, cRx * 2, cRx * 2);
+            g2.setTransform(cloudTx);
         }
 
-        // 5. Thẻ thông báo gọn gàng, thanh thoát ở chính giữa đảo
-        int badgeW = 860, badgeH = 210;
+        g2.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, 0.72f));
+        g2.setColor(auraColor);
+        g2.setStroke(new java.awt.BasicStroke(8f));
+        g2.drawOval(centerX - 1160, centerY - 580, 2320, 1160);
+
+        float dashOuter = (float) ((sec * 50.0) % 140.0);
+        g2.setStroke(new java.awt.BasicStroke(12f, java.awt.BasicStroke.CAP_ROUND, java.awt.BasicStroke.JOIN_ROUND,
+                1f, new float[]{ 70f, 70f }, dashOuter));
+        g2.drawOval(centerX - 1040, centerY - 520, 2080, 1040);
+
+        float dashInner = (float) (120.0 - ((sec * 40.0) % 120.0));
+        g2.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, 0.52f));
+        g2.setStroke(new java.awt.BasicStroke(7f, java.awt.BasicStroke.CAP_ROUND, java.awt.BasicStroke.JOIN_ROUND,
+                1f, new float[]{ 40f, 80f }, dashInner));
+        g2.drawOval(centerX - 840, centerY - 420, 1680, 840);
+
+        for (int i = 0; i < 12; i++) {
+            double ang = (i * Math.PI * 2.0 / 12.0) + sec * 0.18;
+            int rx = (int) (centerX + Math.cos(ang) * 1160);
+            int ry = (int) (centerY + Math.sin(ang) * 580);
+            float pulse = (float) (0.45 + 0.45 * Math.sin(sec * 2.5 + i));
+            g2.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, pulse));
+            g2.setColor(auraColor);
+            g2.fillOval(rx - 22, ry - 22, 44, 44);
+            g2.setColor(Color.WHITE);
+            g2.fillOval(rx - 9, ry - 9, 18, 18);
+        }
+
+        int badgeW = 920, badgeH = 224;
         int bx = centerX - badgeW / 2;
         int by = centerY - badgeH / 2;
 
-        g2.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, 0.85f));
-        g2.setColor(new Color(18, 22, 36));
-        g2.fillRoundRect(bx, by, badgeW, badgeH, 50, 50);
+        g2.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, 0.92f));
+        g2.setColor(new Color(12, 16, 28));
+        g2.fillRoundRect(bx, by, badgeW, badgeH, 54, 54);
+
+        g2.setStroke(new java.awt.BasicStroke(12f));
+        g2.setColor(new Color(auraColor.getRed(), auraColor.getGreen(), auraColor.getBlue(), 75));
+        g2.drawRoundRect(bx - 4, by - 4, badgeW + 8, badgeH + 8, 58, 58);
+
         g2.setStroke(new java.awt.BasicStroke(6f));
         g2.setColor(auraColor);
-        g2.drawRoundRect(bx, by, badgeW, badgeH, 50, 50);
+        g2.drawRoundRect(bx, by, badgeW, badgeH, 54, 54);
 
+        drawUnlockStar(g2, bx + 78, by + 76, 24, 9, auraColor);
+        drawUnlockStar(g2, bx + badgeW - 78, by + 76, 24, 9, auraColor);
+
+        g2.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, 1.0f));
         g2.setFont(new Font("Arial", Font.BOLD, 56));
         g2.setColor(Color.WHITE);
         String lockTitle = "KHU VỰC PHONG ẤN";
         FontMetrics fm = g2.getFontMetrics();
-        g2.drawString(lockTitle, centerX - fm.stringWidth(lockTitle) / 2, by + 90);
+        g2.drawString(lockTitle, centerX - fm.stringWidth(lockTitle) / 2, by + 94);
 
         g2.setFont(new Font("Arial", Font.PLAIN, 44));
-        g2.setColor(new Color(255, 225, 120));
+        g2.setColor(new Color(255, 228, 130));
         String reqText = "Mở khóa tại Gacha Banner " + (islandId - 1);
         fm = g2.getFontMetrics();
-        g2.drawString(reqText, centerX - fm.stringWidth(reqText) / 2, by + 165);
+        g2.drawString(reqText, centerX - fm.stringWidth(reqText) / 2, by + 172);
 
+        g2.setPaint(oldPaint);
         g2.setStroke(oldStroke);
         g2.setComposite(oldComp);
     }
@@ -847,7 +1102,7 @@ public class PlayState extends GameState {
                     avatarDrawRect.y + (avatarDrawRect.height + fm.getAscent()) / 2);
         }
 
-        boolean gachaHovered = !isEndingActive && !isSettingsModalOpen && btnGacha.contains(lastMouseX, lastMouseY);
+        boolean gachaHovered = !isVictoryScreenActive && activeUnlockCutsceneId == -1 && !isEndingActive && !isSettingsModalOpen && btnGacha.contains(lastMouseX, lastMouseY);
         float targetGacha = gachaHovered ? 1f : 0f;
         gachaHoverAnim += (targetGacha - gachaHoverAnim) * AVATAR_HOVER_SPEED;
         if (Math.abs(targetGacha - gachaHoverAnim) < 0.005f) gachaHoverAnim = targetGacha;
@@ -896,6 +1151,20 @@ public class PlayState extends GameState {
     public void mousePressed(int x, int y) {
         recordPlayerActivity();
 
+        if (isVictoryScreenActive) {
+            if (System.currentTimeMillis() - victoryScreenStartMs >= 300) {
+                isVictoryScreenActive = false;
+            }
+            return;
+        }
+
+        if (activeUnlockCutsceneId != -1) {
+            if (System.currentTimeMillis() - unlockCutsceneStartMs >= 250) {
+                activeUnlockCutsceneId = -1;
+            }
+            return;
+        }
+
         if (isEndingActive) {
             if (x >= 690 && x <= 780 && y >= 18 && y <= 54) {
                 isEndingActive = false;
@@ -915,6 +1184,8 @@ public class PlayState extends GameState {
                 isEndingCompleted = true;
                 endingStage = 4;
                 endingDialogueIndex = 0;
+                isVictoryScreenActive = true;
+                victoryScreenStartMs = System.currentTimeMillis();
             }
             return;
         }
@@ -922,19 +1193,28 @@ public class PlayState extends GameState {
         if (isSettingsModalOpen) {
             if (btnModalClose.contains(x, y) || !settingsModalBox.contains(x, y)) {
                 isSettingsModalOpen = false;
-                settingsNotice = "";
+                SoundManager.playClick();
             } else if (btnModalSave.contains(x, y)) {
                 isSettingsModalOpen = false;
+                SoundManager.playClick();
                 gsm.openSaveMenu(this);
             } else if (btnModalLoad.contains(x, y)) {
                 isSettingsModalOpen = false;
+                SoundManager.playClick();
                 gsm.openLoadMenu(this);
             } else if (btnModalSetting.contains(x, y)) {
-                settingsNotice = "Âm thanh & Đồ họa: Mặc định (Chuẩn)";
+                SoundManager.toggle();
+                SoundManager.playClick();
             } else if (btnModalMainMenu.contains(x, y)) {
                 isSettingsModalOpen = false;
+                SoundManager.setAmbientDesired(false);
+                SoundManager.playClick();
                 gsm.setState(GameStateManager.MENU);
             }
+            return;
+        }
+
+        if (featuresUI != null && featuresUI.handleMousePressed(x, y, this)) {
             return;
         }
 
@@ -946,6 +1226,13 @@ public class PlayState extends GameState {
                     plants[selectedIsland][selectedRow][selectedCol] = new Plant(selectedRow, selectedCol, selectedIsland);
                     seeds[selectedIsland]--;
                     playerStats.incrementPlantsPlanted();
+                    SoundManager.playPlantSeed();
+
+                    int newCount = getIslandPlantCount(selectedIsland);
+                    if (featuresUI != null) {
+                        featuresUI.addFeverCharge(1);
+                        featuresUI.checkIslandMilestone(selectedIsland, newCount);
+                    }
                 }
                 return;
             }
@@ -956,22 +1243,27 @@ public class PlayState extends GameState {
                     energies[currentPlant.getElementId()] -= cost;
                     currentPlant.upgrade();
                     playerStats.incrementPlantsUpgraded();
+                    SoundManager.playPlantUpgrade();
+                    if (featuresUI != null) featuresUI.addFeverCharge(1);
                 }
                 return;
             }
 
             if (currentPlant != null && popupDigBounds.contains(x, y)) {
                 plants[selectedIsland][selectedRow][selectedCol] = null;
+                SoundManager.playPlantDig();
                 return;
             }
         }
 
         if (avatarFrameBounds.contains(x, y)) {
+            SoundManager.playClick();
             gsm.openAvatarMenu(this);
             return;
         }
 
         if (btnGacha.contains(x, y)) {
+            SoundManager.playClick();
             gsm.openGachaMenu(this);
             return;
         }
@@ -979,10 +1271,11 @@ public class PlayState extends GameState {
         if (playHUD != null) {
             if (playHUD.isSettingClicked(x, y)) {
                 isSettingsModalOpen = true;
-                settingsNotice = "";
+                SoundManager.playClick();
                 return;
             }
             if (playHUD.isMagicBookClicked(x, y)) {
+                SoundManager.playBoom();
                 triggerMagicBookEnding();
                 return;
             }
@@ -990,6 +1283,10 @@ public class PlayState extends GameState {
 
         double worldX = (x / gsm.getGamePanel().zoom) - gsm.getGamePanel().cameraX;
         double worldY = (y / gsm.getGamePanel().zoom) - gsm.getGamePanel().cameraY;
+
+        if (featuresUI != null && featuresUI.handleWorldClick(worldX, worldY, this)) {
+            return;
+        }
 
         selectedIsland = -1;
         selectedRow = -1;
@@ -1024,7 +1321,6 @@ public class PlayState extends GameState {
         SaveData d = new SaveData();
         SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm");
         d.saveTime = sdf.format(new Date());
-        d.difficultyMultiplier = this.difficultyMultiplier;
 
         System.arraycopy(this.seeds, 0, d.seeds, 0, 5);
         System.arraycopy(this.energies, 0, d.energies, 0, 5);
@@ -1115,18 +1411,27 @@ public class PlayState extends GameState {
     private void drawEndingStoryOverlay(Graphics2D g2) {
         int boxX = 40, boxY = 425, boxW = 720, boxH = 145;
 
-        g2.setColor(new Color(16, 20, 34, 215));
-        g2.fillRoundRect(boxX, boxY, boxW, boxH, 18, 18);
-        g2.setColor(new Color(255, 215, 0, 220));
-        g2.setStroke(new java.awt.BasicStroke(2f));
-        g2.drawRoundRect(boxX, boxY, boxW, boxH, 18, 18);
+        BufferedImage endBoxImg = ImageHelper.getOrLoadImage("res/ending/dialogue_box.png");
+        if (endBoxImg == null) endBoxImg = ImageHelper.getOrLoadImage("res/ending/dialogue_box.jpg");
+        if (endBoxImg == null) endBoxImg = ImageHelper.getOrLoadImage("res/story/dialogue_box.png");
+        if (endBoxImg == null) endBoxImg = ImageHelper.getOrLoadImage("res/story/dialogue_box.jpg");
+
+        if (endBoxImg != null) {
+            g2.drawImage(endBoxImg, boxX, boxY, boxW, boxH, null);
+        } else {
+            g2.setColor(new Color(16, 20, 34, 215));
+            g2.fillRoundRect(boxX, boxY, boxW, boxH, 18, 18);
+            g2.setColor(new Color(255, 215, 0, 220));
+            g2.setStroke(new java.awt.BasicStroke(2f));
+            g2.drawRoundRect(boxX, boxY, boxW, boxH, 18, 18);
+        }
 
         String speaker = endingDialogues[endingDialogueIndex][0];
         String content = endingDialogues[endingDialogueIndex][1];
 
         g2.setFont(new Font("SansSerif", Font.BOLD, 16));
         g2.setColor(new Color(255, 225, 120));
-        g2.drawString(speaker, boxX + 24, boxY + 32);
+        g2.drawString(speaker, boxX + 28, boxY + 34);
 
         g2.setFont(new Font("SansSerif", Font.PLAIN, 15));
         g2.setColor(Color.WHITE);
@@ -1134,12 +1439,12 @@ public class PlayState extends GameState {
         String[] words = content.split(" ");
         StringBuilder line = new StringBuilder();
         int drawY = boxY + 62;
-        int maxW = boxW - 48;
+        int maxW = boxW - 56;
 
         for (String w : words) {
             String test = line.length() == 0 ? w : line + " " + w;
             if (fm.stringWidth(test) > maxW && line.length() > 0) {
-                g2.drawString(line.toString(), boxX + 24, drawY);
+                g2.drawString(line.toString(), boxX + 28, drawY);
                 drawY += 24;
                 line = new StringBuilder(w);
             } else {
@@ -1147,7 +1452,7 @@ public class PlayState extends GameState {
             }
         }
         if (line.length() > 0) {
-            g2.drawString(line.toString(), boxX + 24, drawY);
+            g2.drawString(line.toString(), boxX + 28, drawY);
         }
 
         g2.setFont(new Font("SansSerif", Font.ITALIC, 12));
@@ -1155,19 +1460,22 @@ public class PlayState extends GameState {
         String hint = (endingDialogueIndex < endingDialogues.length - 1)
                 ? "Click chuột để tiếp tục (" + (endingDialogueIndex + 1) + "/" + endingDialogues.length + ") >>"
                 : "Click chuột để hoàn tất & quay lại khu vườn >>";
-        g2.drawString(hint, boxX + boxW - g2.getFontMetrics().stringWidth(hint) - 22, boxY + boxH - 14);
+        g2.drawString(hint, boxX + boxW - g2.getFontMetrics().stringWidth(hint) - 26, boxY + boxH - 16);
     }
 
     public void importSaveData(SaveData d) {
         if (d == null) return;
 
-        this.difficultyMultiplier = d.difficultyMultiplier;
         if (d.seeds != null && d.seeds.length >= 5)
             System.arraycopy(d.seeds, 0, this.seeds, 0, 5);
         if (d.energies != null && d.energies.length >= 5)
             System.arraycopy(d.energies, 0, this.energies, 0, 5);
         if (d.mapUnlocked != null && d.mapUnlocked.length >= 5)
             System.arraycopy(d.mapUnlocked, 0, this.mapUnlocked, 0, 5);
+        for (int i = 1; i <= 4; i++) {
+            this.mapUnlockShown[i] = this.mapUnlocked[i];
+        }
+        this.activeUnlockCutsceneId = -1;
         this.hasMagicBook = d.hasMagicBook;
 
         this.activeAvatarId = d.activeAvatarId;
@@ -1201,25 +1509,11 @@ public class PlayState extends GameState {
         }
     }
 
-    public int[] getSeedsArray() {
-        return seeds;
-    }
-
-    public double[] getEnergiesArray() {
-        return energies;
-    }
-
-    public boolean[] getMapUnlockedArray() {
-        return mapUnlocked;
-    }
-
-    public void unlockMagicBook() {
-        this.hasMagicBook = true;
-    }
-
-    public PlayerStats getPlayerStats() {
-        return playerStats;
-    }
+    public int[] getSeedsArray() { return seeds; }
+    public double[] getEnergiesArray() { return energies; }
+    public boolean[] getMapUnlockedArray() { return mapUnlocked; }
+    public void unlockMagicBook() { this.hasMagicBook = true; }
+    public PlayerStats getPlayerStats() { return playerStats; }
 
     public double getEnergy(int elementId) {
         if (elementId < 1 || elementId > 4) return 0.0;
@@ -1261,10 +1555,299 @@ public class PlayState extends GameState {
             playHUD.updateMousePos(x, y);
         }
 
-        avatarHovered = !isEndingActive && !isSettingsModalOpen && avatarFrameBounds.contains(x, y);
+        avatarHovered = !isVictoryScreenActive && activeUnlockCutsceneId == -1 && !isEndingActive && !isSettingsModalOpen && avatarFrameBounds.contains(x, y);
     }
 
-    public boolean isEndingActive() {
-        return isEndingActive;
+    private void drawVictoryEndingOverlay(Graphics2D g2) {
+        int w = GamePanel.WIDTH;
+        int h = GamePanel.HEIGHT;
+
+        java.awt.Composite oldComp = g2.getComposite();
+        java.awt.Stroke oldStroke = g2.getStroke();
+        java.awt.Paint oldPaint = g2.getPaint();
+
+        long elapsed = System.currentTimeMillis() - victoryScreenStartMs;
+        float fadeAlpha = (float) Math.min(1.0, elapsed / 500.0);
+
+        g2.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+        g2.setRenderingHint(java.awt.RenderingHints.KEY_TEXT_ANTIALIASING, java.awt.RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        g2.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        g2.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, fadeAlpha));
+
+        Color primary = new Color(255, 222, 110);
+        Color secondary = new Color(255, 160, 45);
+
+        g2.setColor(new Color(12, 14, 28));
+        g2.fillRect(0, 0, w, h);
+
+        if (victoryEndingImg != null) {
+            int drawW = w;
+            int drawH = (int) Math.round(drawW * (double) victoryEndingImg.getHeight() / victoryEndingImg.getWidth());
+            g2.drawImage(victoryEndingImg, 0, 0, drawW, drawH, null);
+
+            g2.setPaint(new java.awt.GradientPaint(
+                0, Math.max(0, drawH - 115), new Color(12, 14, 28, 0),
+                0, drawH, new Color(12, 14, 28, 255)
+            ));
+            g2.fillRect(0, Math.max(0, drawH - 115), w, 125);
+        }
+
+        int m = 10;
+        g2.setColor(new Color(secondary.getRed(), secondary.getGreen(), secondary.getBlue(), 95));
+        g2.setStroke(new java.awt.BasicStroke(5.5f));
+        g2.drawRoundRect(m, m, w - m * 2, h - m * 2, 18, 18);
+
+        g2.setColor(new Color(primary.getRed(), primary.getGreen(), primary.getBlue(), 225));
+        g2.setStroke(new java.awt.BasicStroke(2.2f));
+        g2.drawRoundRect(m, m, w - m * 2, h - m * 2, 18, 18);
+
+        g2.setColor(new Color(primary.getRed(), primary.getGreen(), primary.getBlue(), 90));
+        g2.setStroke(new java.awt.BasicStroke(1f));
+        g2.drawRoundRect(m + 5, m + 5, w - (m + 5) * 2, h - (m + 5) * 2, 14, 14);
+
+        drawUnlockStar(g2, 22, 22, 7.5, 2.6, primary);
+        drawUnlockStar(g2, w - 22, 22, 7.5, 2.6, primary);
+        drawUnlockStar(g2, 22, h - 22, 7.5, 2.6, primary);
+        drawUnlockStar(g2, w - 22, h - 22, 7.5, 2.6, primary);
+
+        int boxX = 30, boxY = 416, boxW = 740, boxH = 158;
+        g2.setColor(new Color(secondary.getRed(), secondary.getGreen(), secondary.getBlue(), 70));
+        g2.setStroke(new java.awt.BasicStroke(4.5f));
+        g2.drawRoundRect(boxX - 2, boxY - 2, boxW + 4, boxH + 4, 20, 20);
+
+        g2.setPaint(new java.awt.GradientPaint(
+            0, boxY, new Color(24, 26, 46, 238),
+            0, boxY + boxH, new Color(10, 12, 24, 248)
+        ));
+        g2.fillRoundRect(boxX, boxY, boxW, boxH, 18, 18);
+
+        g2.setColor(new Color(primary.getRed(), primary.getGreen(), primary.getBlue(), 240));
+        g2.setStroke(new java.awt.BasicStroke(2.4f));
+        g2.drawRoundRect(boxX, boxY, boxW, boxH, 18, 18);
+
+        g2.setColor(new Color(primary.getRed(), primary.getGreen(), primary.getBlue(), 75));
+        g2.setStroke(new java.awt.BasicStroke(1f));
+        g2.drawRoundRect(boxX + 5, boxY + 5, boxW - 10, boxH - 10, 14, 14);
+
+        g2.setFont(new Font("SansSerif", Font.BOLD, 14));
+        FontMetrics titleFm = g2.getFontMetrics();
+        int plateW = titleFm.stringWidth(VICTORY_TITLE) + 52;
+        int plateH = 34;
+        int plateX = boxX + 20;
+        int plateY = boxY - 17;
+
+        g2.setPaint(new java.awt.GradientPaint(
+            plateX, plateY, new Color(46, 42, 74, 250),
+            plateX, plateY + plateH, new Color(26, 26, 48, 252)
+        ));
+        g2.fillRoundRect(plateX, plateY, plateW, plateH, 12, 12);
+        g2.setColor(primary);
+        g2.setStroke(new java.awt.BasicStroke(2f));
+        g2.drawRoundRect(plateX, plateY, plateW, plateH, 12, 12);
+
+        drawUnlockStar(g2, plateX + 18, plateY + plateH / 2, 6.2, 2.2, primary);
+        g2.setColor(new Color(255, 242, 180));
+        g2.drawString(VICTORY_TITLE, plateX + 32, plateY + 22);
+
+        g2.setFont(new Font("SansSerif", Font.PLAIN, 15));
+        g2.setColor(new Color(250, 250, 255));
+        FontMetrics fm = g2.getFontMetrics();
+        String[] words = VICTORY_TEXT.split(" ");
+        StringBuilder line = new StringBuilder();
+        int drawY = boxY + 44;
+        int maxW = boxW - 50;
+        for (String word : words) {
+            String test = line.length() == 0 ? word : line + " " + word;
+            if (fm.stringWidth(test) > maxW && line.length() > 0) {
+                g2.drawString(line.toString(), boxX + 25, drawY);
+                drawY += 23;
+                line = new StringBuilder(word);
+            } else {
+                line = new StringBuilder(test);
+            }
+        }
+        if (line.length() > 0) {
+            g2.drawString(line.toString(), boxX + 25, drawY);
+        }
+
+        g2.setFont(new Font("SansSerif", Font.ITALIC, 12));
+        g2.setColor(new Color(255, 228, 138, 225));
+        String hint = "Click chuột để quay lại khu vườn đã hồi sinh  >>";
+        g2.drawString(hint, boxX + boxW - g2.getFontMetrics().stringWidth(hint) - 22, boxY + boxH - 13);
+
+        g2.setPaint(oldPaint);
+        g2.setStroke(oldStroke);
+        g2.setComposite(oldComp);
     }
+
+    private void focusCameraOnIsland(int islandId) {
+        GamePanel gp = gsm.getGamePanel();
+        int cx = ImageHelper.getIslandCenterX(islandId);
+        int cy = ImageHelper.getIslandCenterY(islandId);
+        gp.cameraX = (GamePanel.WIDTH / (2.0 * gp.zoom)) - cx;
+        gp.cameraY = (GamePanel.HEIGHT / (2.0 * gp.zoom)) - cy;
+        gp.clampCamera();
+    }
+
+    private void drawMapUnlockOverlay(Graphics2D g2, int islandId) {
+        int w = GamePanel.WIDTH;
+        int h = GamePanel.HEIGHT;
+
+        java.awt.Composite oldComp = g2.getComposite();
+        java.awt.Stroke oldStroke = g2.getStroke();
+        java.awt.Paint oldPaint = g2.getPaint();
+
+        long elapsed = System.currentTimeMillis() - unlockCutsceneStartMs;
+        float fadeAlpha = (float) Math.min(1.0, elapsed / 450.0);
+
+        g2.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+        g2.setRenderingHint(java.awt.RenderingHints.KEY_TEXT_ANTIALIASING, java.awt.RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        g2.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+
+        g2.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, fadeAlpha));
+
+        Color primary = MAP_UNLOCK_PRIMARY[islandId];
+        Color secondary = MAP_UNLOCK_SECONDARY[islandId];
+        Color tint = MAP_UNLOCK_TINT[islandId];
+
+        g2.setColor(new Color(tint.getRed() / 2, tint.getGreen() / 2, tint.getBlue() / 2));
+        g2.fillRect(0, 0, w, h);
+
+        BufferedImage img = mapUnlockImages[islandId];
+        if (img != null) {
+            int drawW = w;
+            int drawH = (int) Math.round(drawW * (double) img.getHeight() / img.getWidth());
+            g2.drawImage(img, 0, 0, drawW, drawH, null);
+
+            java.awt.GradientPaint fade = new java.awt.GradientPaint(
+                0, Math.max(0, drawH - 115), new Color(tint.getRed() / 2, tint.getGreen() / 2, tint.getBlue() / 2, 0),
+                0, drawH, new Color(tint.getRed() / 2, tint.getGreen() / 2, tint.getBlue() / 2, 255)
+            );
+            g2.setPaint(fade);
+            g2.fillRect(0, Math.max(0, drawH - 115), w, 125);
+        }
+
+        int m = 10;
+        g2.setColor(new Color(secondary.getRed(), secondary.getGreen(), secondary.getBlue(), 85));
+        g2.setStroke(new java.awt.BasicStroke(5f));
+        g2.drawRoundRect(m, m, w - m * 2, h - m * 2, 18, 18);
+
+        g2.setColor(new Color(primary.getRed(), primary.getGreen(), primary.getBlue(), 210));
+        g2.setStroke(new java.awt.BasicStroke(2f));
+        g2.drawRoundRect(m, m, w - m * 2, h - m * 2, 18, 18);
+
+        g2.setColor(new Color(primary.getRed(), primary.getGreen(), primary.getBlue(), 80));
+        g2.setStroke(new java.awt.BasicStroke(1f));
+        g2.drawRoundRect(m + 5, m + 5, w - (m + 5) * 2, h - (m + 5) * 2, 14, 14);
+
+        drawUnlockStar(g2, 22, 22, 7, 2.5, primary);
+        drawUnlockStar(g2, w - 22, 22, 7, 2.5, primary);
+        drawUnlockStar(g2, 22, h - 22, 7, 2.5, primary);
+        drawUnlockStar(g2, w - 22, h - 22, 7, 2.5, primary);
+
+        int boxX = 34, boxY = 420, boxW = 732, boxH = 152;
+        g2.setColor(new Color(secondary.getRed(), secondary.getGreen(), secondary.getBlue(), 65));
+        g2.setStroke(new java.awt.BasicStroke(4f));
+        g2.drawRoundRect(boxX - 2, boxY - 2, boxW + 4, boxH + 4, 20, 20);
+
+        g2.setPaint(new java.awt.GradientPaint(
+            0, boxY, new Color(tint.getRed(), tint.getGreen(), tint.getBlue(), 236),
+            0, boxY + boxH, new Color(8, 10, 18, 246)
+        ));
+        g2.fillRoundRect(boxX, boxY, boxW, boxH, 18, 18);
+
+        g2.setColor(new Color(primary.getRed(), primary.getGreen(), primary.getBlue(), 235));
+        g2.setStroke(new java.awt.BasicStroke(2.2f));
+        g2.drawRoundRect(boxX, boxY, boxW, boxH, 18, 18);
+
+        g2.setColor(new Color(primary.getRed(), primary.getGreen(), primary.getBlue(), 70));
+        g2.setStroke(new java.awt.BasicStroke(1f));
+        g2.drawRoundRect(boxX + 5, boxY + 5, boxW - 10, boxH - 10, 14, 14);
+
+        String title = MAP_UNLOCK_TITLES[islandId];
+        g2.setFont(new Font("SansSerif", Font.BOLD, 15));
+        FontMetrics titleFm = g2.getFontMetrics();
+        int plateW = titleFm.stringWidth(title) + 52;
+        int plateH = 34;
+        int plateX = boxX + 20;
+        int plateY = boxY - 17;
+
+        g2.setColor(new Color(
+            Math.min(255, tint.getRed() + 18),
+            Math.min(255, tint.getGreen() + 18),
+            Math.min(255, tint.getBlue() + 24),
+            248
+        ));
+        g2.fillRoundRect(plateX, plateY, plateW, plateH, 12, 12);
+        g2.setColor(primary);
+        g2.setStroke(new java.awt.BasicStroke(1.8f));
+        g2.drawRoundRect(plateX, plateY, plateW, plateH, 12, 12);
+
+        drawUnlockStar(g2, plateX + 18, plateY + plateH / 2, 6, 2.2, primary);
+        g2.setColor(new Color(
+            Math.min(255, primary.getRed() + 45),
+            Math.min(255, primary.getGreen() + 45),
+            Math.min(255, primary.getBlue() + 45)
+        ));
+        g2.drawString(title, plateX + 32, plateY + 22);
+
+        g2.setFont(new Font("SansSerif", Font.PLAIN, 15));
+        g2.setColor(new Color(244, 248, 255));
+        FontMetrics fm = g2.getFontMetrics();
+        String[] words = MAP_UNLOCK_DIALOGUES[islandId].split(" ");
+        StringBuilder line = new StringBuilder();
+        int drawY = boxY + 45;
+        int maxW = boxW - 52;
+        for (String word : words) {
+            String test = line.length() == 0 ? word : line + " " + word;
+            if (fm.stringWidth(test) > maxW && line.length() > 0) {
+                g2.drawString(line.toString(), boxX + 26, drawY);
+                drawY += 24;
+                line = new StringBuilder(word);
+            } else {
+                line = new StringBuilder(test);
+            }
+        }
+        if (line.length() > 0) {
+            g2.drawString(line.toString(), boxX + 26, drawY);
+        }
+
+        g2.setFont(new Font("SansSerif", Font.ITALIC, 12));
+        g2.setColor(new Color(
+            Math.min(255, primary.getRed() + 35),
+            Math.min(255, primary.getGreen() + 35),
+            Math.min(255, primary.getBlue() + 35),
+            215
+        ));
+        String hint = "Nhấn chuột để bước vào khu vườn  >>";
+        g2.drawString(hint, boxX + boxW - g2.getFontMetrics().stringWidth(hint) - 22, boxY + boxH - 14);
+
+        g2.setPaint(oldPaint);
+        g2.setStroke(oldStroke);
+        g2.setComposite(oldComp);
+    }
+
+    private void drawUnlockStar(Graphics2D g2, int cx, int cy, double outerR, double innerR, Color c) {
+        java.awt.geom.Path2D.Double star = new java.awt.geom.Path2D.Double();
+        for (int i = 0; i < 8; i++) {
+            double ang = i * Math.PI / 4.0 - Math.PI / 2.0;
+            double r = (i % 2 == 0) ? outerR : innerR;
+            double px = cx + Math.cos(ang) * r;
+            double py = cy + Math.sin(ang) * r;
+            if (i == 0) star.moveTo(px, py);
+            else star.lineTo(px, py);
+        }
+        star.closePath();
+        g2.setColor(new Color(c.getRed(), c.getGreen(), c.getBlue(), 85));
+        g2.fillOval((int)(cx - outerR * 1.3), (int)(cy - outerR * 1.3), (int)(outerR * 2.6), (int)(outerR * 2.6));
+        g2.setColor(new Color(
+            Math.min(255, c.getRed() + 65),
+            Math.min(255, c.getGreen() + 65),
+            Math.min(255, c.getBlue() + 65)
+        ));
+        g2.fill(star);
+    }
+
+    public boolean isEndingActive() { return isEndingActive; }
+    public boolean isEndingCompleted() { return isEndingCompleted; }
 }

@@ -21,10 +21,15 @@ public class GamePanel extends JPanel implements Runnable {
 
     private GameStateManager gsm;
 
-    // Toạ độ góc nhìn camera và mức phóng to thu nhỏ
     public double cameraX = 0;
     public double cameraY = 0;
     public double zoom = 0.22;
+
+    // Camera lướt & zoom mượt tới mục tiêu
+    private boolean isCameraGliding = false;
+    private double targetWorldX = 0;
+    private double targetWorldY = 0;
+    private double targetZoom = 0.22;
 
     public GamePanel() {
         this.setPreferredSize(new Dimension(WIDTH, HEIGHT));
@@ -37,18 +42,23 @@ public class GamePanel extends JPanel implements Runnable {
         clampCamera();
     }
 
-    // Căn camera vào đúng trọng tâm của khối đại hình thoi
+    public void smoothPanAndZoomTo(double worldX, double worldY, double desiredZoom) {
+        this.targetWorldX = worldX;
+        this.targetWorldY = worldY;
+        this.targetZoom = Math.max(0.062, Math.min(1.5, desiredZoom));
+        this.isCameraGliding = true;
+    }
+
     public void centerCameraOnMap() {
+        isCameraGliding = false;
         cameraX = (WIDTH / (2.0 * zoom)) - PlayState.MAP_CENTER_X;
         cameraY = (HEIGHT / (2.0 * zoom)) - PlayState.MAP_CENTER_Y;
     }
 
-    // Giới hạn camera trong phạm vi ranh giới bản đồ kèm khoảng đệm padding
     public void clampCamera() {
         double visibleWidth = WIDTH / zoom;
         double visibleHeight = HEIGHT / zoom;
 
-        // Xử lý trục ngang X
         if (PlayState.MAP_TOTAL_WIDTH <= visibleWidth) {
             cameraX = (visibleWidth / 2.0) - PlayState.MAP_CENTER_X;
         } else {
@@ -59,7 +69,6 @@ public class GamePanel extends JPanel implements Runnable {
             if (cameraX < minCameraX) cameraX = minCameraX;
         }
 
-        // Xử lý trục dọc Y
         if (PlayState.MAP_TOTAL_HEIGHT <= visibleHeight) {
             cameraY = (visibleHeight / 2.0) - PlayState.MAP_CENTER_Y;
         } else {
@@ -88,9 +97,9 @@ public class GamePanel extends JPanel implements Runnable {
             @Override
             public void mouseDragged(MouseEvent e) {
                 if (gsm.isEndingActive()) return;
-                // Nếu di chuyển chuột quá 5px thì tính là đang kéo camera, không phải click chọn ô
                 if (Math.hypot(e.getX() - pressX, e.getY() - pressY) > 5) {
                     isDragging = true;
+                    isCameraGliding = false;
                 }
 
                 gsm.recordPlayerActivity();
@@ -104,7 +113,6 @@ public class GamePanel extends JPanel implements Runnable {
 
             @Override
             public void mouseReleased(MouseEvent e) {
-                // Chỉ kích hoạt chọn ô / bấm nút UI khi người chơi KHÔNG kéo chuột
                 if (!isDragging) {
                     gsm.mousePressed(e.getX(), e.getY());
                 }
@@ -119,6 +127,7 @@ public class GamePanel extends JPanel implements Runnable {
             @Override
             public void mouseWheelMoved(MouseWheelEvent e) {
                 if (gsm.isEndingActive()) return;
+                isCameraGliding = false;
                 gsm.recordPlayerActivity();
                 double mouseX = e.getX();
                 double mouseY = e.getY();
@@ -175,6 +184,22 @@ public class GamePanel extends JPanel implements Runnable {
     }
 
     private void update() {
+        if (isCameraGliding) {
+            zoom += (targetZoom - zoom) * 0.14;
+            double goalCamX = (WIDTH / (2.0 * zoom)) - targetWorldX;
+            double goalCamY = (HEIGHT / (2.0 * zoom)) - targetWorldY;
+            cameraX += (goalCamX - cameraX) * 0.16;
+            cameraY += (goalCamY - cameraY) * 0.16;
+            clampCamera();
+
+            if (Math.abs(targetZoom - zoom) < 0.002 && Math.hypot(goalCamX - cameraX, goalCamY - cameraY) < 4.0) {
+                zoom = targetZoom;
+                cameraX = (WIDTH / (2.0 * zoom)) - targetWorldX;
+                cameraY = (HEIGHT / (2.0 * zoom)) - targetWorldY;
+                clampCamera();
+                isCameraGliding = false;
+            }
+        }
         gsm.update();
     }
 

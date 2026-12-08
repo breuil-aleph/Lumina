@@ -33,7 +33,7 @@ public class GameStateManager {
     }
 
     public void startPlay() {
-        PlayState newPlay = new PlayState(this, 1.0);
+        PlayState newPlay = new PlayState(this);
         newPlay.initDefaultNewGame();
         currentState = newPlay;
     }
@@ -105,7 +105,7 @@ public class GameStateManager {
     }
 
     public void loadGameFromSave(data.SaveData data) {
-        PlayState loadedPlay = new PlayState(this, data.difficultyMultiplier);
+        PlayState loadedPlay = new PlayState(this);
         loadedPlay.importSaveData(data);
         currentState = loadedPlay;
     }
