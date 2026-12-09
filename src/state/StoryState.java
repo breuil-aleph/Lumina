@@ -1,7 +1,7 @@
 package state;
 
 import core.AssetPaths;
-import map.ImageHelper;
+import util.ImageLoader;
 import ui.LuminaTheme;
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -45,8 +45,8 @@ public class StoryState extends GameState {
     public void init() {
         btnSkip = new Rectangle(680, 18, 96, 34);
 
-        dialogueBoxImg = ImageHelper.getOrLoadAnyExt(AssetPaths.STORY_DIALOGUE_BOX);
-        nameplateImg = ImageHelper.getOrLoadAnyExt(AssetPaths.STORY_NAMEPLATE);
+        dialogueBoxImg = ImageLoader.getOrLoadAnyExt(AssetPaths.STORY_DIALOGUE_BOX);
+        nameplateImg = ImageLoader.getOrLoadAnyExt(AssetPaths.STORY_NAMEPLATE);
 
         dialogues = new String[][] {
             {
@@ -87,7 +87,7 @@ public class StoryState extends GameState {
 
         sceneImages = new BufferedImage[scenePaths.length];
         for (int i = 0; i < scenePaths.length; i++) {
-            sceneImages[i] = ImageHelper.getOrLoadImage(scenePaths[i]);
+            sceneImages[i] = ImageLoader.getOrLoadImage(scenePaths[i]);
         }
     }
 
@@ -129,7 +129,7 @@ public class StoryState extends GameState {
         g2.setColor(Color.WHITE);
         g2.drawString("SKIP >>", btnSkip.x + 21, btnSkip.y + 22);
 
-        // Khung hội thoại: Ưu tiên ảnh res/story/dialogue_box.png
+        // Khung hội thoại: Ưu tiên ảnh res/scenes/story/dialogue_box.png
         int boxX = 36, boxY = 420, boxW = 728, boxH = 152;
         if (dialogueBoxImg != null) {
             g2.drawImage(dialogueBoxImg, boxX, boxY, boxW, boxH, null);
@@ -146,7 +146,7 @@ public class StoryState extends GameState {
             g2.drawRoundRect(boxX + 5, boxY + 5, boxW - 10, boxH - 10, 14, 14);
         }
 
-        // Thẻ tên nhân vật: Ưu tiên ảnh res/story/nameplate.png
+        // Thẻ tên nhân vật: Ưu tiên ảnh res/scenes/story/nameplate.png
         String speaker = dialogues[currentDialogueIndex][0];
         Font nameFont = new Font("SansSerif", Font.BOLD, 16);
         g2.setFont(nameFont);

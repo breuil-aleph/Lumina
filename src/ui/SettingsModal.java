@@ -3,7 +3,7 @@ package ui;
 import audio.SoundManager;
 import core.AssetPaths;
 import core.GamePanel;
-import map.ImageHelper;
+import util.ImageLoader;
 
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -112,7 +112,7 @@ public class SettingsModal {
         g2.setColor(new Color(0, 0, 0, 175));
         g2.fillRect(0, 0, GamePanel.WIDTH, GamePanel.HEIGHT);
 
-        BufferedImage sBg = ImageHelper.getOrLoadAnyExt(AssetPaths.SETTINGS_BG);
+        BufferedImage sBg = ImageLoader.getOrLoadAnyExt(AssetPaths.SETTINGS_BG);
         if (sBg != null) {
             g2.drawImage(sBg, modalBox.x, modalBox.y, modalBox.width, modalBox.height, null);
         } else {
@@ -125,7 +125,7 @@ public class SettingsModal {
             g2.setStroke(oldStroke);
         }
 
-        BufferedImage closeImg = ImageHelper.getOrLoadAnyExt(AssetPaths.BTN_CLOSE);
+        BufferedImage closeImg = ImageLoader.getOrLoadAnyExt(AssetPaths.BTN_CLOSE);
         if (closeImg != null) {
             g2.drawImage(closeImg, btnClose.x, btnClose.y, btnClose.width, btnClose.height, null);
         } else {
@@ -167,7 +167,7 @@ public class SettingsModal {
         int w = r.width + exp * 2;
         int h = r.height + exp;
 
-        BufferedImage btnImg = ImageHelper.getOrLoadAnyExt(baseImgPath);
+        BufferedImage btnImg = ImageLoader.getOrLoadAnyExt(baseImgPath);
         if (btnImg != null) {
             g2.drawImage(btnImg, x, y, w, h, null);
             return;

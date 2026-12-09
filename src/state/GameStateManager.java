@@ -19,12 +19,18 @@ import java.awt.Graphics2D;
  * =============================================================================
  */
 public class GameStateManager {
-    private GameState currentState;
-    private GamePanel gamePanel;
+    // === HẰNG SỐ MÃ TRẠNG THÁI GỐC ===
 
     public static final int INTRO = 0;
     public static final int MENU = 1;
     public static final int PLAY = 4;
+
+    // === TRẠNG THÁI HIỆN HÀNH ===
+
+    private GameState currentState;
+    private GamePanel gamePanel;
+
+    // === KHỞI TẠO ===
 
     public GameStateManager(GamePanel gamePanel) {
         this.gamePanel = gamePanel;

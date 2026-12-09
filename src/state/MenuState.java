@@ -2,7 +2,7 @@ package state;
 
 import audio.SoundManager;
 import core.AssetPaths;
-import map.ImageHelper;
+import util.ImageLoader;
 import ui.LuminaTheme;
 import java.awt.Color;
 import java.awt.Font;
@@ -63,7 +63,7 @@ public class MenuState extends GameState {
             System.err.println("Dùng nền mặc định nếu chưa có bg_menu.png");
         }
         if (bgImage == null) {
-            bgImage = ImageHelper.getOrLoadImage(AssetPaths.MENU_BG);
+            bgImage = ImageLoader.getOrLoadImage(AssetPaths.MENU_BG);
         }
 
         int btnWidth = 270;
@@ -133,7 +133,7 @@ public class MenuState extends GameState {
         g2.setColor(new Color(0, 0, 0, 175));
         g2.fillRect(0, 0, 800, 600);
 
-        BufferedImage sBg = ImageHelper.getOrLoadAnyExt(AssetPaths.SETTINGS_BG);
+        BufferedImage sBg = ImageLoader.getOrLoadAnyExt(AssetPaths.SETTINGS_BG);
         if (sBg != null) {
             g2.drawImage(sBg, modalBox.x, modalBox.y, modalBox.width, modalBox.height, null);
         } else {
@@ -143,7 +143,7 @@ public class MenuState extends GameState {
             g2.drawRoundRect(modalBox.x, modalBox.y, modalBox.width, modalBox.height, 22, 22);
         }
 
-        BufferedImage closeImg = ImageHelper.getOrLoadTrimmed(AssetPaths.BTN_CLOSE);
+        BufferedImage closeImg = ImageLoader.getOrLoadTrimmed(AssetPaths.BTN_CLOSE);
         if (closeImg != null) {
             g2.drawImage(closeImg, modalBtnClose.x, modalBtnClose.y, modalBtnClose.width, modalBtnClose.height, null);
         } else {
@@ -168,7 +168,7 @@ public class MenuState extends GameState {
     }
 
     private void drawMenuImageOrFallbackButton(Graphics2D g2, Rectangle rect, String basePath, String text, boolean isHovered) {
-        BufferedImage img = ImageHelper.getOrLoadTrimmed(basePath);
+        BufferedImage img = ImageLoader.getOrLoadTrimmed(basePath);
         if (img != null) {
             int expandW = isHovered ? 10 : 0;
             int expandH = isHovered ? 4 : 0;

@@ -2,7 +2,7 @@ package state;
 
 import audio.SoundManager;
 import core.AssetPaths;
-import map.ImageHelper;
+import util.ImageLoader;
 import ui.LuminaTheme;
 
 import java.awt.AlphaComposite;
@@ -37,6 +37,22 @@ import javax.swing.ImageIcon;
  * =============================================================================
  */
 public class IntroState extends GameState {
+    // === HẰNG SỐ 3 PHA INTRO & THỜI LƯỢNG (THEO FRAME 60 FPS) ===
+
+    private static final int PHASE_GAME_TITLE = 0;
+    private static final int PHASE_TEAM_INTRO = 1;
+    private static final int PHASE_GLOBAL_OUT = 2;
+
+    private static final int TITLE_FADE_IN_FRAMES  = 75;
+    private static final int TITLE_HOLD_FRAMES     = 110;
+    private static final int TITLE_FADE_OUT_FRAMES = 90;
+
+    private static final int TEAM_FADE_IN_FRAMES   = 150;
+    private static final int TEAM_HOLD_FRAMES      = 150;
+    private static final int GLOBAL_OUT_FRAMES     = 120;
+
+    // === THUỘC TÍNH TÀI NGUYÊN, QUỸ ĐẠO & TRẠNG THÁI FADE ===
+
     private Image bgGif;
     private BufferedImage gameTitleImg;
     private BufferedImage teamLogoImg;
@@ -49,10 +65,6 @@ public class IntroState extends GameState {
         new Color(150, 245, 175)
     };
 
-    private static final int PHASE_GAME_TITLE = 0;
-    private static final int PHASE_TEAM_INTRO = 1;
-    private static final int PHASE_GLOBAL_OUT = 2;
-
     private int phase = PHASE_GAME_TITLE;
     private int phaseTimer = 0;
     private int timer = 0;
@@ -62,25 +74,15 @@ public class IntroState extends GameState {
     private float teamAlpha = 0.0f;
     private float globalAlpha = 1.0f;
 
-    private static final int TITLE_FADE_IN_FRAMES  = 75;
-    private static final int TITLE_HOLD_FRAMES     = 110;
-    private static final int TITLE_FADE_OUT_FRAMES = 90;
-
-    private static final int TEAM_FADE_IN_FRAMES   = 150;
-    private static final int TEAM_HOLD_FRAMES      = 150;
-    private static final int GLOBAL_OUT_FRAMES     = 120;
-
     private final double centerX = 400;
     private final double centerY = 285;
     private final double radiusX = 280;
     private final double radiusY = 135;
 
-    private static class MagicSparkle {
-        double x, y, speed, size;
-        float opacity;
-    }
     private final ArrayList<MagicSparkle> sparkles = new ArrayList<>();
     private final Random rand = new Random();
+
+    // === KHỞI TẠO ===
 
     public IntroState(GameStateManager gsm) {
         super(gsm);
@@ -123,7 +125,7 @@ public class IntroState extends GameState {
     }
 
     private BufferedImage loadIntroImage(String baseName) {
-        BufferedImage img = ImageHelper.getOrLoadAnyExt(AssetPaths.DIR_SCENES_INTRO + baseName);
+        BufferedImage img = ImageLoader.getOrLoadAnyExt(AssetPaths.DIR_SCENES_INTRO + baseName);
         if (img != null) return img;
 
         String[] exts = { ".png", ".jpg" };
@@ -341,4 +343,11 @@ public class IntroState extends GameState {
 
     @Override
     public void mouseMoved(int x, int y) {}
+
+    // === LỚP NỘI BỘ HẠT SÁNG INTRO ===
+
+    private static class MagicSparkle {
+        double x, y, speed, size;
+        float opacity;
+    }
 }

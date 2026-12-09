@@ -5,8 +5,9 @@ import core.AssetPaths;
 import core.GamePanel;
 import data.AvatarType;
 import data.ElementType;
-import map.ImageHelper;
+import map.MapGeometry;
 import state.PlayState;
+import util.ImageLoader;
 
 import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
@@ -44,52 +45,44 @@ import java.util.Random;
  * =============================================================================
  */
 public class LuminaFeaturesUI {
+    // === HẰNG SỐ CẤU HÌNH FEVER & BANNER MỐC ĐẢO ===
+
     private static final String DIR = AssetPaths.DIR_UI_FEATURES;
+    private static final int FEVER_MAX_CHARGE = 10;
+    private static final long FEVER_DURATION_MS = 30_000L;
+    private static final long MILESTONE_DURATION_MS = 3400L;
+
+    // === THUỘC TÍNH VŨ TRỤ, TINH HOA RƠI, FEVER & GIAO DIỆN PHỤ ===
+
     private final Random random = new Random();
 
-    // 1. Vũ trụ sống động
-    private static class ShootingStar {
-        double x, y, vx, vy, length, life, maxLife;
-    }
+    // 1. Vũ trụ sống động (sao băng, sao nền, tinh vân, hành tinh, thiên thạch)
     private final List<ShootingStar> shootingStars = new ArrayList<>();
+    private final List<SpaceRock> spaceRocks = new ArrayList<>();
     private final double[][] bgStars = new double[150][4];
     private BufferedImage nebulaImg, shootingStarImg;
     private final BufferedImage[] planetImgs = new BufferedImage[3];
 
-    // 2. Số bay +NL trên ngọn cây
-    private static class FloatingText {
-        double worldX, worldY, vy, life, maxLife;
-        String text;
-        Color color;
-    }
+    // 2. Số bay +NL & Tinh Hoa Rơi (Spirit Orb)
     private final List<FloatingText> floatingTexts = new ArrayList<>();
-
-    // 3. Tinh Hoa Rơi (Spirit Orb)
-    public static class SpiritOrb {
-        public int islandId;
-        public double worldX, worldY, spawnTimeSec, rewardEnergy;
-        public int rewardSeed;
-    }
     private final List<SpiritOrb> activeOrbs = new ArrayList<>();
     private long nextOrbSpawnMs = System.currentTimeMillis() + 10000;
 
-    // 4. Cơ chế Bùng Nổ Linh Khí (Elemental Fever - x2 sản lượng 30s)
+    // 3. Cơ chế Bùng Nổ Linh Khí (Elemental Fever - x2 sản lượng 30s)
     private int feverCharge = 0; // Tích 0 -> 10
-    private static final int FEVER_MAX_CHARGE = 10;
     private boolean feverActive = false;
     private long feverEndMs = 0;
     private long feverTriggeredAtMs = 0;
-    private static final long FEVER_DURATION_MS = 30_000L;
 
-    // 5. Thông báo mốc 5 / 10 / 15 cây & Thông báo Fever 10 giữa màn hình
+    // 4. Thông báo mốc 5 / 10 / 15 cây & Hiệu ứng hồi sinh đảo 5 giây
     private String milestoneTitle = "";
     private String milestoneSub = "";
     private Color milestoneColor = new Color(255, 225, 110);
     private long milestoneStartMs = 0;
     private boolean milestoneIsFever10 = false;
-    private static final long MILESTONE_DURATION_MS = 3400L;
+    private final List<IslandRevivalAnim> islandRevivals = new ArrayList<>();
 
-    // 6. Nút dịch chuyển nhanh 5 đảo & Thanh Linh Khí Bùng Nổ
+    // 5. Nút dịch chuyển nhanh 5 đảo & Thanh Linh Khí Bùng Nổ
     private final Rectangle[] navIslandBtns = new Rectangle[5];
     private final BufferedImage[] navIslandImgs = new BufferedImage[5];
 
@@ -98,24 +91,8 @@ public class LuminaFeaturesUI {
     private boolean feverGuideOpen = false;
     private BufferedImage milestoneBannerImg, fever10PopupImg, feverGuideImg;
     private final BufferedImage[] orbImgs = new BufferedImage[5];
-    // Chuyển đảo mượt trong 5 giây khi đạt mốc 5 cây
-    private static class IslandRevivalAnim {
-        final int islandId;
-        final long startMs;
-        static final long DURATION_MS = 5000L;
 
-        IslandRevivalAnim(int islandId, long startMs) {
-            this.islandId = islandId;
-            this.startMs = startMs;
-        }
-    }
-    private final List<IslandRevivalAnim> islandRevivals = new ArrayList<>();
-    
-    private static class SpaceRock {
-        double x, y, vx, vy, size, angle, vAngle, alpha;
-        Color tint;
-    }
-    private final List<SpaceRock> spaceRocks = new ArrayList<>();
+    // === KHỞI TẠO ===
 
     public LuminaFeaturesUI() {
         Color[] rockTints = {
@@ -137,9 +114,9 @@ public class LuminaFeaturesUI {
             r.tint = rockTints[i % rockTints.length];
             spaceRocks.add(r);
         }
-        milestoneBannerImg = ImageHelper.getOrLoadAnyExt(DIR + "milestone_banner");
-        fever10PopupImg    = ImageHelper.getOrLoadAnyExt(DIR + "fever_10_popup");
-        feverGuideImg      = ImageHelper.getOrLoadAnyExt(DIR + "fever_guide");
+        milestoneBannerImg = ImageLoader.getOrLoadAnyExt(DIR + "milestone_banner");
+        fever10PopupImg    = ImageLoader.getOrLoadAnyExt(DIR + "fever_10_popup");
+        feverGuideImg      = ImageLoader.getOrLoadAnyExt(DIR + "fever_guide");
         for (int i = 0; i < bgStars.length; i++) {
             bgStars[i][0] = PlayState.MAP_BOUND_LEFT + random.nextDouble() * PlayState.MAP_TOTAL_WIDTH;
             bgStars[i][1] = PlayState.MAP_BOUND_TOP + random.nextDouble() * PlayState.MAP_TOTAL_HEIGHT;
@@ -147,10 +124,10 @@ public class LuminaFeaturesUI {
             bgStars[i][3] = random.nextDouble() * Math.PI * 2;
         }
 
-        nebulaImg = ImageHelper.getOrLoadImage(AssetPaths.NEBULA_LAYER);
-        shootingStarImg = ImageHelper.getOrLoadImage(AssetPaths.SHOOTING_STAR);
+        nebulaImg = ImageLoader.getOrLoadImage(AssetPaths.NEBULA_LAYER);
+        shootingStarImg = ImageLoader.getOrLoadImage(AssetPaths.SHOOTING_STAR);
         for (int i = 0; i < 3; i++) {
-            planetImgs[i] = ImageHelper.getOrLoadImage(AssetPaths.planet(i + 1));
+            planetImgs[i] = ImageLoader.getOrLoadImage(AssetPaths.planet(i + 1));
         }
 
         String[] navNames = { "nav_temple", "nav_fire", "nav_water", "nav_thunder", "nav_wind" };
@@ -165,16 +142,16 @@ public class LuminaFeaturesUI {
 
         for (int i = 0; i < 5; i++) {
             navIslandBtns[i] = new Rectangle(navX, navStartY + i * navStepY, navSize, navSize);
-            navIslandImgs[i] = ImageHelper.getOrLoadAnyExt(DIR + navNames[i]);
+            navIslandImgs[i] = ImageLoader.getOrLoadAnyExt(DIR + navNames[i]);
         }
 
         int[] stages = { 0, 2, 4, 6, 8, 10 };
         for (int i = 0; i < stages.length; i++) {
-            feverStageImgs[i] = ImageHelper.getOrLoadAnyExt(DIR + "fever_" + stages[i]);
+            feverStageImgs[i] = ImageLoader.getOrLoadAnyExt(DIR + "fever_" + stages[i]);
         }
 
         for (int i = 1; i <= 4; i++) {
-            orbImgs[i] = ImageHelper.getOrLoadAnyExt(DIR + "orb_" + i);
+            orbImgs[i] = ImageLoader.getOrLoadAnyExt(DIR + "orb_" + i);
         }
     }
 
@@ -301,8 +278,8 @@ public class LuminaFeaturesUI {
                 int isl = unlocked.get(random.nextInt(unlocked.size()));
                 SpiritOrb orb = new SpiritOrb();
                 orb.islandId = isl;
-                orb.worldX = ImageHelper.getIslandCenterX(isl) + (random.nextDouble() - 0.5) * 1400;
-                orb.worldY = ImageHelper.getIslandCenterY(isl) + (random.nextDouble() - 0.5) * 700;
+                orb.worldX = MapGeometry.getIslandCenterX(isl) + (random.nextDouble() - 0.5) * 1400;
+                orb.worldY = MapGeometry.getIslandCenterY(isl) + (random.nextDouble() - 0.5) * 700;
                 orb.spawnTimeSec = now / 1000.0;
                 orb.rewardEnergy = 3.0 + random.nextInt(5);
                 orb.rewardSeed = (random.nextDouble() < 0.35) ? 1 : 0;
@@ -531,8 +508,8 @@ public class LuminaFeaturesUI {
 
     public void drawIslandProgressionAura(Graphics2D g2, int islandId, int plantCount) {
         if (islandId < 1 || islandId > 4) return;
-        int cx = ImageHelper.getIslandCenterX(islandId);
-        int cy = ImageHelper.getIslandCenterY(islandId);
+        int cx = MapGeometry.getIslandCenterX(islandId);
+        int cy = MapGeometry.getIslandCenterY(islandId);
         long now = System.currentTimeMillis();
         double sec = now / 1000.0;
 
@@ -666,8 +643,8 @@ public class LuminaFeaturesUI {
             }
 
             if (fullEffect) {
-                int tx = ImageHelper.getIslandCenterX(0);
-                int ty = ImageHelper.getIslandCenterY(0);
+                int tx = MapGeometry.getIslandCenterX(0);
+                int ty = MapGeometry.getIslandCenterY(0);
                 g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.65f));
                 g2.setColor(elemCol);
 
@@ -1035,5 +1012,39 @@ public class LuminaFeaturesUI {
         if (orb.rewardSeed > 0) ps.addSeeds(orb.islandId, orb.rewardSeed);
         spawnFloatingGain(orb.worldX, orb.worldY, orb.rewardEnergy, orb.islandId);
         addFeverCharge(2);
+    }
+
+    // === LỚP NỘI BỘ CHO HIỆU ỨNG VŨ TRỤ, TINH HOA RƠI & MỐC ĐẢO ===
+
+    public static class SpiritOrb {
+        public int islandId;
+        public double worldX, worldY, spawnTimeSec, rewardEnergy;
+        public int rewardSeed;
+    }
+
+    private static class ShootingStar {
+        double x, y, vx, vy, length, life, maxLife;
+    }
+
+    private static class FloatingText {
+        double worldX, worldY, vy, life, maxLife;
+        String text;
+        Color color;
+    }
+
+    private static class IslandRevivalAnim {
+        static final long DURATION_MS = 5000L;
+        final int islandId;
+        final long startMs;
+
+        IslandRevivalAnim(int islandId, long startMs) {
+            this.islandId = islandId;
+            this.startMs = startMs;
+        }
+    }
+
+    private static class SpaceRock {
+        double x, y, vx, vy, size, angle, vAngle, alpha;
+        Color tint;
     }
 }

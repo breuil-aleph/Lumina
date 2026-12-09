@@ -3,6 +3,7 @@ package map;
 import core.AssetPaths;
 import data.ElementType;
 import state.PlayState;
+import util.ImageLoader;
 import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -83,11 +84,27 @@ public class ThunderArea extends MapArea {
     private static final double[] BOLT_PERIOD = {3.3, 4.7, 6.1};
     private static final double[] BOLT_OFFSET = {0.0, 1.7, 3.1};
 
+    // Các ô lẻ cấm trồng trên Đảo Sét
+    private static final int[][] EXTRA_BLOCKED = {
+        {9, 1}, {10, 1}, {10, 2}, {10, 3}, {10, 5}, {10, 6}, {10, 10},
+        {1, 10}, {1, 9}, {1, 8}, {1, 1}, {1, 2}, {2, 1}, {5, 5}, {5, 6}, {6, 5}, {6, 6}
+    };
+
+    // === THUỘC TÍNH HÌNH ẢNH & TRẠNG THÁI SÉT ===
+
     private BufferedImage islandBgImg, gateImg, orbImg, lakeImg, ringBackImg, ringFrontImg;
     private final long[] boltSlot = {-1, -1, -1};
     private final Path2D[] boltMain = new Path2D[3];
     private final Path2D[] boltBranch = new Path2D[3];
     private final double[][] boltTarget = new double[3][3];  // x, y, loại (1 quả cầu, 2 trời)
+
+    // Trạng thái sét của khung hình hiện tại (tính trong drawObjects, dùng lại ở drawOverlay)
+    private final double[] stormInten = new double[3];
+    private double stormCharge = 0, stormSec = 0;
+    // Chỉ thành true khi PlayState có gọi drawOverlay(). Chưa gọi thì quả cầu tự vẽ ngay trong drawObjects
+    private boolean overlayHooked = false;
+
+    // === KHỞI TẠO & CÁC PHƯƠNG THỨC GHI ĐÈ TỪ MAPAREA ===
 
     public ThunderArea() {
         super(ISLAND_ID, false);
@@ -96,12 +113,12 @@ public class ThunderArea extends MapArea {
 
     @Override
     public void loadImages() {
-        islandBgImg = ImageHelper.loadImage(AssetPaths.THUNDER_ISLAND);
-        gateImg = ImageHelper.loadImage(AssetPaths.THUNDER_GATE);
-        orbImg = ImageHelper.loadImage(AssetPaths.THUNDER_CENTER_ORB);
-        lakeImg = ImageHelper.loadImage(AssetPaths.THUNDER_LAKE);
-        ringBackImg = ImageHelper.loadImage(AssetPaths.THUNDER_RING_BACK);
-        ringFrontImg = ImageHelper.loadImage(AssetPaths.THUNDER_RING_FRONT);
+        islandBgImg = ImageLoader.loadImage(AssetPaths.THUNDER_ISLAND);
+        gateImg = ImageLoader.loadImage(AssetPaths.THUNDER_GATE);
+        orbImg = ImageLoader.loadImage(AssetPaths.THUNDER_CENTER_ORB);
+        lakeImg = ImageLoader.loadImage(AssetPaths.THUNDER_LAKE);
+        ringBackImg = ImageLoader.loadImage(AssetPaths.THUNDER_RING_BACK);
+        ringFrontImg = ImageLoader.loadImage(AssetPaths.THUNDER_RING_FRONT);
     }
 
     // =========================================================================
@@ -116,10 +133,6 @@ public class ThunderArea extends MapArea {
         if (layer == 1) return FOOT;
         return PLOT;
     }
-    // Các ô lẻ muốn cấm thêm trong khu vực PLOT (nếu có)
-    private static final int[][] EXTRA_BLOCKED = {
-        {9,1}, {10,1}, {10,2}, {10,3}, {10,5}, {10,6}, {10,10}, {1,10}, {1,9}, {1,8}, {1,1}, {1,2}, {2,1}, {5,5}, {5,6},{6,5}, {6,6}  
-    };
 
     @Override
     public boolean isPlantable(int r, int c) {
@@ -131,12 +144,12 @@ public class ThunderArea extends MapArea {
         }
         return true;
     }
-    // Toạ độ world của điểm (r, c) có thể là số lẻ - cùng công thức với ImageHelper
+    // Toạ độ world của điểm (r, c) có thể là số lẻ - cùng công thức với MapGeometry
     private double isoX(double r, double c) {
-        return ImageHelper.getIslandCenterX(ISLAND_ID) + (c - r) * (PlayState.TILE_W / 2.0);
+        return MapGeometry.getIslandCenterX(ISLAND_ID) + (c - r) * (PlayState.TILE_W / 2.0);
     }
     private double isoY(double r, double c) {
-        return ImageHelper.getIslandCenterY(ISLAND_ID) + (c + r - (SIZE - 1)) * (PlayState.TILE_H / 2.0);
+        return MapGeometry.getIslandCenterY(ISLAND_ID) + (c + r - (SIZE - 1)) * (PlayState.TILE_H / 2.0);
     }
 
     private static double frac(double v) { return v - Math.floor(v); }
@@ -154,11 +167,11 @@ public class ThunderArea extends MapArea {
     // =========================================================================
     @Override
     public void drawTiles(Graphics2D g2) {
-        int cx = ImageHelper.getIslandCenterX(ISLAND_ID);
-        int cy = ImageHelper.getIslandCenterY(ISLAND_ID);
+        int cx = MapGeometry.getIslandCenterX(ISLAND_ID);
+        int cy = MapGeometry.getIslandCenterY(ISLAND_ID);
 
         if (islandBgImg != null) {
-            ImageHelper.drawAreaBackground(g2, islandBgImg, cx, cy, MAP3_WIDTH, MAP3_HEIGHT);
+            MapGeometry.drawAreaBackground(g2, islandBgImg, cx, cy, MAP3_WIDTH, MAP3_HEIGHT);
             return;
         }
 
@@ -168,11 +181,11 @@ public class ThunderArea extends MapArea {
         for (int r = 0; r < SIZE; r++) {
             for (int c = 0; c < SIZE; c++) {
                 int kind = kindOf(r, c);
-                ImageHelper.drawIslandTile(g2, null, ISLAND_ID, r, c, groundColor(kind, r, c));
+                MapGeometry.drawIslandTile(g2, null, ISLAND_ID, r, c, groundColor(kind, r, c));
                 if (kind == PLOT) {
                     // luống đất
-                    int x = ImageHelper.getIslandIsoX(ISLAND_ID, r, c);
-                    int y = ImageHelper.getIslandIsoY(ISLAND_ID, r, c);
+                    int x = MapGeometry.getIslandIsoX(ISLAND_ID, r, c);
+                    int y = MapGeometry.getIslandIsoY(ISLAND_ID, r, c);
                     g2.setStroke(new BasicStroke(5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
                     g2.setColor(new Color(40, 24, 66, 170));
                     g2.drawLine(x - 40, y - 20 - 10, x + 40, y + 20 - 10);
@@ -216,18 +229,13 @@ public class ThunderArea extends MapArea {
     // =========================================================================
     // VẬT THỂ + HIỆU ỨNG BÃO
     // =========================================================================
-    // Trạng thái sét của khung hình hiện tại (tính trong drawObjects, dùng lại ở drawOverlay)
-    private final double[] stormInten = new double[3];
-    private double stormCharge = 0, stormSec = 0;
-    // Chỉ thành true khi PlayState có gọi drawOverlay(). Chưa gọi thì quả cầu tự vẽ ngay trong drawObjects (nằm dưới cây)
-    private boolean overlayHooked = false;
 
     /** LƯỢT DƯỚI - vẽ TRƯỚC cây: mọi thứ của đảo, trừ quả cầu (quả cầu vẽ ở drawOverlay để nằm trên cây) */
     @Override
     public void drawObjects(Graphics2D g2) {
         double sec = System.currentTimeMillis() / 1000.0;
-        int cx = ImageHelper.getIslandCenterX(ISLAND_ID);
-        int cy = ImageHelper.getIslandCenterY(ISLAND_ID);
+        int cx = MapGeometry.getIslandCenterX(ISLAND_ID);
+        int cy = MapGeometry.getIslandCenterY(ISLAND_ID);
 
         Object oldAA = g2.getRenderingHint(RenderingHints.KEY_ANTIALIASING);
         Object oldInterp = g2.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
@@ -272,8 +280,8 @@ public class ThunderArea extends MapArea {
     @Override
     public void drawOverlay(Graphics2D g2) {
         overlayHooked = true;
-        int cx = ImageHelper.getIslandCenterX(ISLAND_ID);
-        int cy = ImageHelper.getIslandCenterY(ISLAND_ID);
+        int cx = MapGeometry.getIslandCenterX(ISLAND_ID);
+        int cy = MapGeometry.getIslandCenterY(ISLAND_ID);
 
         Object oldAA = g2.getRenderingHint(RenderingHints.KEY_ANTIALIASING);
         Object oldInterp = g2.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
@@ -464,8 +472,8 @@ public class ThunderArea extends MapArea {
 
     // ------------------------------ Cổng sấm sét (góc sau) ------------------------------
     private void drawGate(Graphics2D g2, double sec, double flash) {
-        int x = ImageHelper.getIslandIsoX(ISLAND_ID, GATE_R, GATE_C);
-        int y = ImageHelper.getIslandIsoY(ISLAND_ID, GATE_R, GATE_C) + PlayState.TILE_H / 4 - GATE_LIFT;
+        int x = MapGeometry.getIslandIsoX(ISLAND_ID, GATE_R, GATE_C);
+        int y = MapGeometry.getIslandIsoY(ISLAND_ID, GATE_R, GATE_C) + PlayState.TILE_H / 4 - GATE_LIFT;
 
         if (gateImg != null) {
             int h = GATE_H;

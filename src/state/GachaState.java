@@ -1,5 +1,6 @@
 package state;
 
+import ui.GachaSystem;
 import java.awt.Graphics2D;
 
 /*
@@ -12,7 +13,7 @@ import java.awt.Graphics2D;
  * - Điểm sáng OOP: Áp dụng mẫu Ủy quyền (Delegation / Adapter) + Kế thừa GameState,
  *   giúp GachaSystem tập trung hoàn toàn vào nghiệp vụ quay thưởng mà không cần phụ
  *   thuộc trực tiếp vào GameStateManager.
- * - Thứ tự đọc tiếp theo: Mở state/GachaSystem.java để xem bảng tỉ lệ rơi CUT/DROP
+ * - Thứ tự đọc tiếp theo: Mở ui/GachaSystem.java để xem bảng tỉ lệ rơi CUT/DROP
  *   và hiệu ứng nổ SSR 1%.
  * =============================================================================
  */

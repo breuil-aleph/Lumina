@@ -5,7 +5,7 @@ import data.AvatarType;
 import data.ElementType;
 import data.PlayerProgress;
 import data.PlayerStats;
-import map.ImageHelper;
+import util.ImageLoader;
 
 import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
@@ -97,17 +97,17 @@ public class AvatarCollectionTab {
     private void loadAssets() {
         for (AvatarType avatar : AVATARS) {
             int idx = avatar.ordinal();
-            fullImages[idx] = ImageHelper.getOrLoadImage(avatar.getFullImagePath());
-            chibiImages[idx] = ImageHelper.getOrLoadImage(avatar.getChibiImagePath());
+            fullImages[idx] = ImageLoader.getOrLoadImage(avatar.getFullImagePath());
+            chibiImages[idx] = ImageLoader.getOrLoadImage(avatar.getChibiImagePath());
         }
 
-        itemCardImg         = ImageHelper.getOrLoadAnyExt(AssetPaths.avatarMenuBase("item_card"));
-        itemCardSelectedImg = ImageHelper.getOrLoadAnyExt(AssetPaths.avatarMenuBase("item_card_selected"));
-        stageBgImg          = ImageHelper.getOrLoadAnyExt(AssetPaths.avatarMenuBase("stage_bg"));
-        badgeBgImg          = ImageHelper.getOrLoadAnyExt(AssetPaths.avatarMenuBase("badge_bg"));
-        btnEquipImg         = ImageHelper.getOrLoadAnyExt(AssetPaths.avatarMenuBase("btn_equip"));
-        btnEquippedImg      = ImageHelper.getOrLoadAnyExt(AssetPaths.avatarMenuBase("btn_equipped"));
-        btnUnlockImg        = ImageHelper.getOrLoadAnyExt(AssetPaths.avatarMenuBase("btn_unlock"));
+        itemCardImg         = ImageLoader.getOrLoadAnyExt(AssetPaths.avatarMenuBase("item_card"));
+        itemCardSelectedImg = ImageLoader.getOrLoadAnyExt(AssetPaths.avatarMenuBase("item_card_selected"));
+        stageBgImg          = ImageLoader.getOrLoadAnyExt(AssetPaths.avatarMenuBase("stage_bg"));
+        badgeBgImg          = ImageLoader.getOrLoadAnyExt(AssetPaths.avatarMenuBase("badge_bg"));
+        btnEquipImg         = ImageLoader.getOrLoadAnyExt(AssetPaths.avatarMenuBase("btn_equip"));
+        btnEquippedImg      = ImageLoader.getOrLoadAnyExt(AssetPaths.avatarMenuBase("btn_equipped"));
+        btnUnlockImg        = ImageLoader.getOrLoadAnyExt(AssetPaths.avatarMenuBase("btn_unlock"));
     }
 
     public void syncWithProgress(PlayerProgress progress, boolean selectEquipped) {

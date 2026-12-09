@@ -27,17 +27,21 @@ import java.awt.event.MouseWheelEvent;
  * =============================================================================
  */
 public class GamePanel extends JPanel implements Runnable {
+    // === HẰNG SỐ MÀN HÌNH & GIỚI HẠN ZOOM ===
+
     public static final int WIDTH = 800;
     public static final int HEIGHT = 600;
+
+    private static final double MIN_ZOOM = 0.062;
+    private static final double MAX_ZOOM = 1.5;
+
+    // === THUỘC TÍNH VÒNG LẶP & CAMERA ===
 
     private Thread gameThread;
     private boolean isRunning = false;
     private final int FPS = 60;
 
     private GameStateManager gsm;
-
-    private static final double MIN_ZOOM = 0.062;
-    private static final double MAX_ZOOM = 1.5;
 
     private double cameraX = 0;
     private double cameraY = 0;
@@ -48,6 +52,8 @@ public class GamePanel extends JPanel implements Runnable {
     private double targetWorldX = 0;
     private double targetWorldY = 0;
     private double targetZoom = 0.22;
+
+    // === KHỞI TẠO ===
 
     public GamePanel() {
         this.setPreferredSize(new Dimension(WIDTH, HEIGHT));

@@ -3,6 +3,7 @@ package map;
 import core.AssetPaths;
 import data.ElementType;
 import state.PlayState;
+import util.ImageLoader;
 
 import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
@@ -32,65 +33,54 @@ import java.util.Random;
  * =============================================================================
  */
 public class WindArea extends MapArea {
+    // === HẰNG SỐ KÍCH THƯỚC, Ô CẤM TRỒNG & HIỆU ỨNG GIÓ ===
+
     public static final int ISLAND_ID = ElementType.WIND.getId();
     public static final int SIZE = PlayState.ISLAND_SIZE;
-
     public static final int MAP4_WIDTH = SIZE * PlayState.TILE_W;
     public static final int MAP4_HEIGHT = SIZE * PlayState.TILE_H;
-
-    private static final double MAP4_SCALE = 1.1;
-
     public static final double ORIG_BG_W = 2912.0;
     public static final double ORIG_BG_H = 1440.0;
 
-    private BufferedImage zephyrImg;
+    private static final double MAP4_SCALE = 1.1;
+    private static final int ORB_LIFT = 260;
+    private static final int LEAF_COUNT = 200;
 
     private static final int[][] PLOTS = {
             { 2, 4, 2, 4 }, { 2, 4, 7, 9 }, { 7, 9, 2, 4 }, { 7, 9, 7, 9 }
     };
-
     private static final Color PLOT_TINT = new Color(130, 240, 200, 35);
-
     private static final double[][] RAW_CRYSTALS = {
             { 1456, 1090 }, { 880, 825 }, { 1935, 825 }, { 490, 640 }, { 2340, 640 }
     };
+    private static final int[][] EXTRA_BLOCKED = {
+            {9, 3}, {9, 5}, {9, 6}, {9, 9}, {6, 9}, {4, 9}, {3, 9}, {2, 2}, {5, 5}
+    };
 
-    private static final int ORB_LIFT = 260;
+    // === THUỘC TÍNH HÌNH ẢNH & HẠT LÁ NGỌC ===
 
-    private static final int LEAF_COUNT = 200;
+    private BufferedImage islandBgImg;
+    private BufferedImage zephyrImg;
+    private boolean overlayHooked = false;
+
     private final double[] leafX = new double[LEAF_COUNT];
     private final double[] leafY = new double[LEAF_COUNT];
     private final double[] leafPhase = new double[LEAF_COUNT];
     private final double[] leafSpeed = new double[LEAF_COUNT];
 
-    private BufferedImage islandBgImg;
-    private boolean overlayHooked = false;
+    // === KHỞI TẠO & CÁC PHƯƠNG THỨC GHI ĐÈ TỪ MAPAREA ===
 
     public WindArea() {
         super(ISLAND_ID, false);
         loadImages();
-        zephyrImg = ImageHelper.loadImage(AssetPaths.WIND_ZEPHYR_CORE);
+        zephyrImg = ImageLoader.loadImage(AssetPaths.WIND_ZEPHYR_CORE);
         initParticles();
     }
 
     @Override
     public void loadImages() {
-        islandBgImg = ImageHelper.loadImage(AssetPaths.WIND_ISLAND);
+        islandBgImg = ImageLoader.loadImage(AssetPaths.WIND_ISLAND);
     }
-
-    private void initParticles() {
-        Random rnd = new Random(444);
-        for (int i = 0; i < LEAF_COUNT; i++) {
-            leafX[i] = rnd.nextDouble();
-            leafY[i] = rnd.nextDouble();
-            leafPhase[i] = rnd.nextDouble() * Math.PI * 2;
-            leafSpeed[i] = 0.05 + rnd.nextDouble() * 0.1;
-        }
-    }
-
-    private static final int[][] EXTRA_BLOCKED = {
-        {9,3}, {9,5}, {9,6}, {9,9}, {6,9}, {4,9}, {3,9}, {2,2}, {5, 5}
-    };
 
     @Override
     public double getTileRenderScale() {
@@ -107,12 +97,22 @@ public class WindArea extends MapArea {
         return true;
     }
 
+    private void initParticles() {
+        Random rnd = new Random(444);
+        for (int i = 0; i < LEAF_COUNT; i++) {
+            leafX[i] = rnd.nextDouble();
+            leafY[i] = rnd.nextDouble();
+            leafPhase[i] = rnd.nextDouble() * Math.PI * 2;
+            leafSpeed[i] = 0.05 + rnd.nextDouble() * 0.1;
+        }
+    }
+
     private double isoX(double r, double c) {
-        return ImageHelper.getIslandCenterX(ISLAND_ID) + (c - r) * (PlayState.TILE_W / 2.0);
+        return MapGeometry.getIslandCenterX(ISLAND_ID) + (c - r) * (PlayState.TILE_W / 2.0);
     }
 
     private double isoY(double r, double c) {
-        return ImageHelper.getIslandCenterY(ISLAND_ID) + (c + r - (SIZE - 1)) * (PlayState.TILE_H / 2.0);
+        return MapGeometry.getIslandCenterY(ISLAND_ID) + (c + r - (SIZE - 1)) * (PlayState.TILE_H / 2.0);
     }
 
     // Hàm phụ trợ
@@ -133,8 +133,8 @@ public class WindArea extends MapArea {
     // =========================================================================
     @Override
     public void drawTiles(Graphics2D g2) {
-        int cx = ImageHelper.getIslandCenterX(ISLAND_ID);
-        int cy = ImageHelper.getIslandCenterY(ISLAND_ID);
+        int cx = MapGeometry.getIslandCenterX(ISLAND_ID);
+        int cy = MapGeometry.getIslandCenterY(ISLAND_ID);
 
         if (islandBgImg == null) {
             return;
@@ -146,7 +146,7 @@ public class WindArea extends MapArea {
         mapG.scale(MAP4_SCALE, MAP4_SCALE);
         mapG.translate(-cx, -cy);
 
-        ImageHelper.drawAreaBackground(
+        MapGeometry.drawAreaBackground(
                 mapG,
                 islandBgImg,
                 cx,
@@ -160,8 +160,8 @@ public class WindArea extends MapArea {
     @Override
     public void drawObjects(Graphics2D g2) {
         double sec = System.currentTimeMillis() / 1000.0;
-        int cx = ImageHelper.getIslandCenterX(ISLAND_ID);
-        int cy = ImageHelper.getIslandCenterY(ISLAND_ID);
+        int cx = MapGeometry.getIslandCenterX(ISLAND_ID);
+        int cy = MapGeometry.getIslandCenterY(ISLAND_ID);
 
         Object oldAA = g2.getRenderingHint(RenderingHints.KEY_ANTIALIASING);
         Stroke oldStroke = g2.getStroke();
@@ -204,8 +204,8 @@ public class WindArea extends MapArea {
     public void drawOverlay(Graphics2D g2) {
         overlayHooked = true;
         double sec = System.currentTimeMillis() / 1000.0;
-        int cx = ImageHelper.getIslandCenterX(ISLAND_ID);
-        int cy = ImageHelper.getIslandCenterY(ISLAND_ID);
+        int cx = MapGeometry.getIslandCenterX(ISLAND_ID);
+        int cy = MapGeometry.getIslandCenterY(ISLAND_ID);
 
         Object oldAA = g2.getRenderingHint(RenderingHints.KEY_ANTIALIASING);
         Composite oldComp = g2.getComposite();

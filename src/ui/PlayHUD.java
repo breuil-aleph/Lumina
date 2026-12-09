@@ -5,7 +5,7 @@ import core.GamePanel;
 import data.AvatarType;
 import data.ElementType;
 import data.PlayerProgress;
-import map.ImageHelper;
+import util.ImageLoader;
 
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -74,18 +74,18 @@ public class PlayHUD {
     private boolean bookVisible = false;
 
     public PlayHUD() {
-        this.resourceHudImg = ImageHelper.trimTransparentBounds(ImageHelper.getOrLoadImage(AssetPaths.HUD_RESOURCES), 2);
-        this.btnSettingImg = ImageHelper.trimTransparentBounds(ImageHelper.getOrLoadImage(AssetPaths.HUD_BTN_SETTING), 2);
-        this.btnBookImg = ImageHelper.trimTransparentBounds(ImageHelper.getOrLoadImage(AssetPaths.HUD_BTN_MAGIC_BOOK), 2);
-        this.avatarFrameImg = ImageHelper.getOrLoadImage(AssetPaths.HUD_AVATAR_FRAME);
-        this.gachaBtnImg = ImageHelper.getOrLoadImage(AssetPaths.GACHA_BUTTON);
+        this.resourceHudImg = ImageLoader.trimTransparentBounds(ImageLoader.getOrLoadImage(AssetPaths.HUD_RESOURCES), 2);
+        this.btnSettingImg = ImageLoader.trimTransparentBounds(ImageLoader.getOrLoadImage(AssetPaths.HUD_BTN_SETTING), 2);
+        this.btnBookImg = ImageLoader.trimTransparentBounds(ImageLoader.getOrLoadImage(AssetPaths.HUD_BTN_MAGIC_BOOK), 2);
+        this.avatarFrameImg = ImageLoader.getOrLoadImage(AssetPaths.HUD_AVATAR_FRAME);
+        this.gachaBtnImg = ImageLoader.getOrLoadImage(AssetPaths.GACHA_BUTTON);
 
         for (ElementType elem : ElementType.values()) {
-            this.seedImages[elem.getId()] = ImageHelper.trimTransparentBounds(
-                    ImageHelper.getOrLoadImage(elem.getSeedPath()), 2);
+            this.seedImages[elem.getId()] = ImageLoader.trimTransparentBounds(
+                    ImageLoader.getOrLoadImage(elem.getSeedPath()), 2);
         }
         for (AvatarType avatar : AvatarType.values()) {
-            this.avatarChibiImages[avatar.ordinal()] = ImageHelper.getOrLoadImage(avatar.getChibiImagePath());
+            this.avatarChibiImages[avatar.ordinal()] = ImageLoader.getOrLoadImage(avatar.getChibiImagePath());
         }
 
         int hudW = TARGET_HUD_WIDTH;

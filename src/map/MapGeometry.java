@@ -2,7 +2,6 @@ package map;
 
 import data.PlayerProgress;
 import state.PlayState;
-import javax.imageio.ImageIO;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Font;
@@ -11,121 +10,32 @@ import java.awt.Graphics2D;
 import java.awt.Polygon;
 import java.awt.Stroke;
 import java.awt.image.BufferedImage;
-import java.io.File;
-import java.util.HashMap;
-import java.util.Map;
 
 /*
  * =============================================================================
- * LỚP: ImageHelper (Kho đệm ảnh & Bộ máy toán học tọa độ Isometric 2.5D)
+ * LỚP: MapGeometry (Bộ máy toán học tọa độ 5 đảo & Phép chiếu Isometric 2.5D)
  * -----------------------------------------------------------------------------
- * - Vai trò trong game: Làm 2 việc cực kỳ quan trọng:
- *     (1) "Thủ kho ảnh": Nạp ảnh từ ổ đĩa đúng 1 lần rồi giữ trong RAM (Cache)
- *         để 60 khung hình/giây không phải đọc lại từ ổ cứng.
- *     (2) "Kỹ sư trắc địa": Đặt vị trí 5 hòn đảo quanh hình ngũ giác và chuyển đổi
- *         qua lại giữa ô lưới (hàng r, cột c) <-> tọa độ pixel (worldX, worldY).
- * - Điểm sáng OOP: Nguyên lý Đơn trách nhiệm (SRP) & DRY — gom toàn bộ toán học
- *   Isometric và quản lý bộ nhớ đệm vào 1 lớp tiện ích dùng chung cho cả dự án.
+ * - Vai trò trong game: Là "kỹ sư trắc địa" của thế giới Lumina — bố trí 5 hòn
+ *   đảo quanh hình ngũ giác, quy đổi qua lại giữa ô lưới (hàng r, cột c) <->
+ *   tọa độ pixel thế giới (worldX, worldY), vẽ ô hình thoi, nền đảo, viền chọn ô
+ *   và lưới debug.
+ * - Điểm sáng OOP: Đơn trách nhiệm (SRP) & DRY — chỉ chuyên trách hình học bản đồ
+ *   sau khi tách hẳn phần nạp/cache ảnh sang util/ImageLoader.
  * - Thứ tự đọc tiếp theo: Mở map/MapArea.java để xem cách 5 hòn đảo kế thừa và
  *   áp dụng Đa hình trong bản đồ.
  * =============================================================================
  */
-public class ImageHelper {
-    // === BỘ NHỚ ĐỆM ẢNH (TRÁNH ĐỌC Ổ CỨNG LẶP LẠI) ===
+public final class MapGeometry {
 
-    // Bộ nhớ đệm tránh việc nạp lại ảnh nhiều lần từ ổ cứng
-    private static final Map<String, BufferedImage> imageCache = new HashMap<>();
-    private static final Map<String, BufferedImage> trimmedCache = new HashMap<>();
+    // === HẰNG SỐ BỐ CỤC NGŨ GIÁC 5 ĐẢO ===
 
-    /**
-     * Nạp ảnh từ file (trả về null nếu không tìm thấy, không làm sập game)
-     */
-    public static BufferedImage loadImage(String path) {
-        try {
-            File file = new File(path);
-            if (file.exists()) return ImageIO.read(file);
-        } catch (Exception ignored) {}
-        return null;
-    }
+    // Độ dời hạ thấp các đảo xuống (muốn đảo xuống thấp bao nhiêu px thì tăng số này lên)
+    public static final int GLOBAL_OFFSET_Y = 1800;
 
-    /**
-     * Nạp ảnh tự động có sử dụng Cache
-     */
-    public static BufferedImage getOrLoadImage(String path) {
-        if (path == null || path.isEmpty()) return null;
-        if (!imageCache.containsKey(path)) {
-            BufferedImage img = loadImage(path);
-            imageCache.put(path, img);
-        }
-        return imageCache.get(path);
-    }
+    // Khoảng cách bán kính từ tâm đến các đảo vệ tinh (tính theo pixel)
+    private static final double PENTAGON_RADIUS = 4200.0;
 
-    /**
-     * Nạp ảnh có cache theo đường dẫn chưa có phần mở rộng (thử lần lượt .png, .jpg, .jpeg).
-     */
-    public static BufferedImage getOrLoadAnyExt(String basePathWithoutExt) {
-        if (basePathWithoutExt == null || basePathWithoutExt.isEmpty()) return null;
-        String[] exts = { ".png", ".jpg", ".jpeg" };
-        for (String ext : exts) {
-            BufferedImage img = getOrLoadImage(basePathWithoutExt + ext);
-            if (img != null) return img;
-        }
-        return null;
-    }
-
-    /**
-     * Nạp ảnh có cache theo đường dẫn chưa có phần mở rộng và cắt bỏ viền trong suốt thừa (padding = 0).
-     */
-    public static BufferedImage getOrLoadTrimmed(String basePathWithoutExt) {
-        return getOrLoadTrimmed(basePathWithoutExt, 0);
-    }
-
-    /**
-     * Nạp ảnh có cache theo đường dẫn chưa có phần mở rộng và cắt bỏ viền trong suốt thừa với khoảng đệm an toàn.
-     */
-    public static BufferedImage getOrLoadTrimmed(String basePathWithoutExt, int padding) {
-        if (basePathWithoutExt == null || basePathWithoutExt.isEmpty()) return null;
-        String key = basePathWithoutExt + "#" + padding;
-        if (!trimmedCache.containsKey(key)) {
-            BufferedImage img = getOrLoadAnyExt(basePathWithoutExt);
-            trimmedCache.put(key, img != null ? trimTransparentBounds(img, padding) : null);
-        }
-        return trimmedCache.get(key);
-    }
-
-    /**
-     * Cắt bỏ viền trong suốt thừa quanh ảnh PNG với khoảng đệm an toàn (padding px)
-     * để tỉ lệ hiển thị và hitbox khớp phần hình thật.
-     */
-    public static BufferedImage trimTransparentBounds(BufferedImage src, int padding) {
-        if (src == null || !src.getColorModel().hasAlpha()) return src;
-
-        int w = src.getWidth();
-        int h = src.getHeight();
-        int minX = w, minY = h, maxX = -1, maxY = -1;
-
-        for (int y = 0; y < h; y++) {
-            for (int x = 0; x < w; x++) {
-                if (((src.getRGB(x, y) >>> 24) & 0xFF) > 12) {
-                    if (x < minX) minX = x;
-                    if (x > maxX) maxX = x;
-                    if (y < minY) minY = y;
-                    if (y > maxY) maxY = y;
-                }
-            }
-        }
-
-        if (maxX < minX || maxY < minY) return src;
-
-        if (padding > 0) {
-            minX = Math.max(0, minX - padding);
-            minY = Math.max(0, minY - padding);
-            maxX = Math.min(w - 1, maxX + padding);
-            maxY = Math.min(h - 1, maxY + padding);
-        }
-
-        return src.getSubimage(minX, minY, maxX - minX + 1, maxY - minY + 1);
-    }
+    private MapGeometry() {}
 
     /*
      * =========================================================================
@@ -142,11 +52,8 @@ public class ImageHelper {
      * =========================================================================
      */
 
-    // Khoảng cách bán kính từ tâm đến các đảo vệ tinh (tính theo pixel)
-    private static final double PENTAGON_RADIUS = 4200.0;
-
     /**
-     * Lấy toạ độ tâm X của từng đảo trong không gian World
+     * Lấy toạ độ tâm X của từng đảo trong không gian World.
      */
     public static int getIslandCenterX(int islandId) {
         int cx = PlayState.TEMPLE_CENTER_X;
@@ -172,26 +79,21 @@ public class ImageHelper {
     }
 
     /**
-     * Lấy toạ độ tâm Y của từng đảo trong không gian World
-     * Lưu ý: Nhân hệ số 0.5 theo tỉ lệ phối cảnh Isometric 2:1 (TILE_H / TILE_W)
+     * Lấy toạ độ tâm Y của từng đảo trong không gian World.
+     * Lưu ý: Nhân hệ số 0.5 theo tỉ lệ phối cảnh Isometric 2:1 (TILE_H / TILE_W).
      */
-    // Trong ImageHelper.java
-
-// Độ dời hạ thấp các đảo xuống (muốn đảo xuống thấp bao nhiêu px thì tăng số này lên)
-    public static final int GLOBAL_OFFSET_Y = 1800; 
-
     public static int getIslandCenterY(int islandId) {
-    // Thêm GLOBAL_OFFSET_Y vào tâm gốc
-    int cy = PlayState.TEMPLE_CENTER_Y + GLOBAL_OFFSET_Y; 
-    double isoRatioY = 0.5;
+        // Thêm GLOBAL_OFFSET_Y vào tâm gốc
+        int cy = PlayState.TEMPLE_CENTER_Y + GLOBAL_OFFSET_Y;
+        double isoRatioY = 0.5;
 
-    return switch (islandId) {
-        case 1 -> cy - (int) Math.round(PENTAGON_RADIUS * isoRatioY * Math.sin(Math.toRadians(162)));
-        case 2 -> cy - (int) Math.round(PENTAGON_RADIUS * isoRatioY * Math.sin(Math.toRadians(18)));
-        case 3 -> cy - (int) Math.round(PENTAGON_RADIUS * isoRatioY * Math.sin(Math.toRadians(234)));
-        case 4 -> cy - (int) Math.round(PENTAGON_RADIUS * isoRatioY * Math.sin(Math.toRadians(306)));
-        default -> cy;
-    };
+        return switch (islandId) {
+            case 1 -> cy - (int) Math.round(PENTAGON_RADIUS * isoRatioY * Math.sin(Math.toRadians(162)));
+            case 2 -> cy - (int) Math.round(PENTAGON_RADIUS * isoRatioY * Math.sin(Math.toRadians(18)));
+            case 3 -> cy - (int) Math.round(PENTAGON_RADIUS * isoRatioY * Math.sin(Math.toRadians(234)));
+            case 4 -> cy - (int) Math.round(PENTAGON_RADIUS * isoRatioY * Math.sin(Math.toRadians(306)));
+            default -> cy;
+        };
     }
 
     /*
@@ -211,7 +113,7 @@ public class ImageHelper {
      */
 
     /**
-     * Tính toạ độ X trên màn hình của ô (r, c) trên hòn đảo cụ thể
+     * Tính toạ độ X trên màn hình của ô (r, c) trên hòn đảo cụ thể.
      */
     public static int getIslandIsoX(int islandId, int r, int c) {
         // [Bước 1] Lấy tâm của hòn đảo và kích thước lưới (Đền 8x8, 4 đảo nguyên tố 12x12)
@@ -227,7 +129,7 @@ public class ImageHelper {
     }
 
     /**
-     * Tính toạ độ Y trên màn hình của ô (r, c) trên hòn đảo cụ thể
+     * Tính toạ độ Y trên màn hình của ô (r, c) trên hòn đảo cụ thể.
      */
     public static int getIslandIsoY(int islandId, int r, int c) {
         // [Bước 1] Lấy tâm Y của hòn đảo và kích thước lưới
@@ -243,11 +145,11 @@ public class ImageHelper {
     }
 
     // =========================================================================
-    // CÁC HÀM VẼ ĐỒ HOẠ
+    // CÁC HÀM VẼ ĐỒ HOẠ BẢN ĐỒ & CHIẾU NGƯỢC Ô ĐẤT
     // =========================================================================
 
     /**
-     * Vẽ một ô đất hình thoi thuộc một đảo
+     * Vẽ một ô đất hình thoi thuộc một đảo.
      */
     public static void drawIslandTile(Graphics2D g2, BufferedImage img, int islandId, int r, int c, Color fallback) {
         int isoX = getIslandIsoX(islandId, r, c);
@@ -266,20 +168,7 @@ public class ImageHelper {
     }
 
     /**
-     * Vẽ vật thể/trang trí cắm gốc vào tâm ô của một đảo
-     */
-    public static void drawIslandObject(Graphics2D g2, BufferedImage img, int islandId, int r, int c, int w, int h) {
-        if (img == null) return;
-        int isoX = getIslandIsoX(islandId, r, c);
-        int isoY = getIslandIsoY(islandId, r, c);
-
-        int drawX = isoX - (w / 2);
-        int drawY = isoY - h + (PlayState.TILE_H / 2);
-        g2.drawImage(img, drawX, drawY, w, h, null);
-    }
-
-    /**
-     * Vẽ ảnh nền to bao phủ trọn vẹn toàn bộ một hòn đảo dựa theo tâm
+     * Vẽ ảnh nền to bao phủ trọn vẹn toàn bộ một hòn đảo dựa theo tâm.
      */
     public static void drawAreaBackground(Graphics2D g2, BufferedImage img, int centerX, int centerY, int totalW, int totalH) {
         if (img == null) return;

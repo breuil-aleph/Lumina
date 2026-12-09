@@ -37,7 +37,7 @@ Main.main()
 
 ## 2. Cấu Trúc Thư Mục Mã Nguồn (`src/`) & Tài Nguyên (`res/`)
 
-### 2.1. Kiến trúc 7 Package trong `src/` (40 lớp Java)
+### 2.1. Kiến trúc 8 Package trong `src/` (40 lớp Java)
 
 ```text
 src/
@@ -45,6 +45,9 @@ src/
 │   ├── Main.java                 # Điểm khởi chạy, JFrame không viền & thanh tiêu đề tùy biến
 │   ├── GamePanel.java            # Vòng lặp 60 FPS, camera pan/zoom/glide & chuyển đổi tọa độ
 │   └── AssetPaths.java           # Quản lý tập trung toàn bộ đường dẫn tài nguyên trong res/
+│
+├── util/                         # Tiện ích nền tảng dùng chung (không phụ thuộc tầng trên)
+│   └── ImageLoader.java          # Nạp ảnh, cache RAM (imageCache/trimmedCache) & cắt viền trong suốt
 │
 ├── audio/                        # Hệ thống âm thanh
 │   └── SoundManager.java         # Phát BGM, âm thanh lá gió (Ambient), cache Clip cho SFX
@@ -60,17 +63,16 @@ src/
 ├── entity/                       # Thực thể trong màn chơi
 │   └── Plant.java                # Cây nguyên tố (Lv.1–3, nâng cấp, VFX nổ cấp, đom đóm, popup +NL)
 │
-├── map/                          # Hệ thống 5 hòn đảo & đồ họa Isometric
-│   ├── ImageHelper.java          # Cache ảnh, cắt viền trong suốt & chiếu xuôi/ngược Isometric 2:1
+├── map/                          # Hệ thống 5 hòn đảo & toán học bản đồ Isometric
+│   ├── MapGeometry.java          # Bố cục ngũ giác 5 đảo, chiếu xuôi/ngược Isometric 2:1 & vẽ ô đất
 │   ├── MapArea.java              # Lớp trừu tượng đảo bay (Template Method cho mốc 5/10/15 cây)
 │   ├── TempleArea.java           # Đảo 0 - Đền Thờ Trung Tâm (cross-fade 5 bước Ending)
 │   ├── FireArea.java             # Đảo 1 - Hỏa Tinh Đảo (dung nham, khói, thiên thạch, tàn tro)
-│   ├── WaterArea.java            # Đảo 2 - Băng Tuyết Đảo (ủy quyền hiệu ứng cho WinterEffectsManager)
-│   ├── WinterEffectsManager.java # Hiệu ứng mùa đông (tuyết rơi, người tuyết, xe tuần lộc 6 frame)
+│   ├── WaterArea.java            # Đảo 2 - Băng Tuyết Đảo (đóng gói WinterEffectsManager: tuyết, tuần lộc)
 │   ├── ThunderArea.java          # Đảo 3 - Lôi Đình Đảo (cổng sấm sét, hồ, 3 kênh sét, Lôi Cầu overlay)
 │   └── WindArea.java             # Đảo 4 - Phong Vân Đảo (dải lụa gió, tinh linh gió, 200 lá ngọc)
 │
-├── state/                        # Quản lý màn hình theo State Pattern
+├── state/                        # Thuần khiết State Pattern (quản lý & 7 màn hình)
 │   ├── GameState.java            # Lớp trừu tượng chuẩn hóa vòng đời mỗi màn hình
 │   ├── GameStateManager.java     # Điều phối chuyển trạng thái & khôi phục PlayState
 │   ├── IntroState.java           # Màn hình mở đầu 3 pha (Logo game → Logo nhóm → Fade out)
@@ -78,11 +80,10 @@ src/
 │   ├── StoryState.java           # Cốt truyện mở đầu 5 cảnh + 6 thoại
 │   ├── PlayState.java            # Màn chơi chính (điều phối toàn bộ gameplay)
 │   ├── AvatarState.java          # Hộp thoại Hồ sơ gồm 2 tab (Avatar & Thống kê)
-│   ├── GachaState.java           # Wrapper State mở vòng quay Gacha trên nền PlayState
-│   ├── GachaSystem.java          # Logic Gacha 4 Banner, bảng tỉ lệ CUT/DROP, lịch sử & nổ SSR
+│   ├── GachaState.java           # Wrapper State mở ui.GachaSystem đè trên nền PlayState
 │   └── SaveLoadState.java        # Màn hình Lưu/Tải 3 slot hiển thị preview tiến trình
 │
-└── ui/                           # Các thành phần giao diện & lớp vẽ chuyên trách
+└── ui/                           # Toàn bộ thành phần giao diện, HUD, modal & hệ thống tương tác
     ├── LuminaTheme.java          # Design System (bảng màu, font, căn chữ, word-wrap, khung vàng)
     ├── PlayHUD.java              # HUD tài nguyên 4 nguyên tố & nút Avatar/Gacha/Settings/Sách Phép
     ├── TileActionPopup.java      # Popup tương tác trên ô đất (Trồng / Nâng cấp / Đào cây)
@@ -90,6 +91,7 @@ src/
     ├── CutsceneRenderer.java     # Cutscene mở đảo mới, Ending hồi sinh & màn hình Victory
     ├── IslandFogRenderer.java    # Sương mù phong ấn & vòng ma pháp trên đảo chưa mở khóa
     ├── SettingsModal.java        # Hộp thoại Cài đặt trong màn chơi
+    ├── GachaSystem.java          # Giao diện & nghiệp vụ Gacha 4 Banner, bảng tỉ lệ CUT/DROP, nổ SSR
     ├── AvatarCollectionTab.java  # Tab Bộ Sưu Tập Avatar (xem, mở khóa, trang bị)
     ├── PlayerStatsTab.java       # Tab Thống Kê & thanh tiến độ 4 nguyên tố
     ├── AvatarDialogueBubble.java # Bong bóng thoại tự động hiện khi người chơi nhàn rỗi
@@ -135,7 +137,7 @@ res/
 | **Inheritance** *(Kế thừa)* | Tái sử dụng thuộc tính dùng chung (`gsm`, `islandId`, `isUnlocked`) và khung dựng tầng đảo theo mốc 5/10/15 cây từ lớp cha cho mọi màn hình và mọi hòn đảo. | `IntroState`, `MenuState`, `StoryState`, `PlayState`, `AvatarState`, `GachaState`, `SaveLoadState` kế thừa `GameState`; `TempleArea`, `FireArea`, `WaterArea`, `ThunderArea`, `WindArea` kế thừa `MapArea`; `GamePanel` kế thừa `JPanel`. |
 | **Polymorphism** *(Đa hình)* | `GameStateManager` gọi thống nhất `currentState.update()/draw()/mousePressed()` bất kể màn hình nào đang mở; `PlayState` duyệt mảng `MapArea[]` để gọi `drawBaseLayer`, `drawStageLayer`, `isPlantable` cho từng đảo khác nhau. | `GameStateManager.update()` / `draw()`; `PlayState.drawFiveFloatingIslands()` duyệt `islandAreas[1..4]`; `ThunderArea` & `WindArea` ghi đè `drawOverlay()`, `FireArea` ghi đè `getBarrenDrawHeight()`, `WindArea` ghi đè `getTileRenderScale()`. |
 | **Single Responsibility (SRP)** *(Đơn trách nhiệm)* | Mỗi lớp chỉ gánh đúng một nhóm nghiệp vụ rõ ràng thay vì dồn toàn bộ vào một "God Class" `PlayState`. | Tách `PlayState` thành: `PlayerProgress` (dữ liệu), `PlayHUD` (HUD), `TileActionPopup` (popup ô đất), `SettingsModal` (cài đặt), `IslandFogRenderer` (sương mù khóa đảo), `CutsceneRenderer` (cutscene), `LuminaFeaturesUI` (vũ trụ/Fever/Orb), `SaveManager` (đọc/ghi file). |
-| **DRY** *(Don't Repeat Yourself)* | Tập trung hóa đường dẫn tài nguyên, bảng màu/font chữ/hàm ngắt dòng và bộ nhớ đệm ảnh để loại bỏ mã nguồn trùng lặp. | `AssetPaths` (toàn bộ đường dẫn `res/`); `LuminaTheme` (`drawCenteredText`, `drawWrappedTextPlain`, `drawImageFit`, `drawShadowedText`); `ImageHelper` (`imageCache`, `trimmedCache`, `getIslandIsoX/Y`). |
+| **DRY** *(Don't Repeat Yourself)* | Tập trung hóa đường dẫn tài nguyên, bảng màu/font chữ/hàm ngắt dòng, bộ nhớ đệm ảnh và phép chiếu Isometric để loại bỏ mã nguồn trùng lặp. | `AssetPaths` (toàn bộ đường dẫn `res/`); `LuminaTheme` (`drawCenteredText`, `drawWrappedTextPlain`, `drawImageFit`, `drawShadowedText`); `ImageLoader` (`imageCache`, `trimmedCache`); `MapGeometry` (`getIslandIsoX/Y`, `findTileAtWorld`). |
 | **Enum giàu hành vi** | Dùng Enum thay cho hằng số `int`/`String` rời rạc, gom cả metadata lẫn logic nghiệp vụ vào một chỗ duy nhất (Single Source of Truth). | `ElementType` (id, tên nguyên tố, tên đảo, thư mục, `getPrimaryColorById`, `getPlantImagePath`); `AvatarType` (`getEnergyMultiplierForElement`, `autoCollectsOrbs`, `UnlockType`); `SettingsModal.Action`. |
 
 ---
@@ -146,7 +148,7 @@ Yêu cầu: **JDK 17+** (khuyến nghị JDK 21/25, có sử dụng cú pháp `s
 
 ```bash
 # 1. Biên dịch toàn bộ mã nguồn vào thư mục bin/
-javac -encoding UTF-8 -d bin src/audio/*.java src/core/*.java src/data/*.java src/entity/*.java src/map/*.java src/state/*.java src/ui/*.java
+javac -encoding UTF-8 -d bin src/util/*.java src/audio/*.java src/core/*.java src/data/*.java src/entity/*.java src/map/*.java src/state/*.java src/ui/*.java
 
 # 2. Chạy game từ thư mục gốc dự án (để đường dẫn tương đối res/ và saves/ hoạt động chính xác)
 java -cp bin core.Main

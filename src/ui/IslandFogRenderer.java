@@ -2,7 +2,7 @@ package ui;
 
 import data.ElementType;
 import data.PlayerProgress;
-import map.ImageHelper;
+import map.MapGeometry;
 
 import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
@@ -43,8 +43,8 @@ public class IslandFogRenderer {
     public void drawLockedIslandFog(Graphics2D g2, int islandId) {
         if (islandId < 2 || islandId > 4) return;
 
-        int centerX = ImageHelper.getIslandCenterX(islandId);
-        int centerY = ImageHelper.getIslandCenterY(islandId);
+        int centerX = MapGeometry.getIslandCenterX(islandId);
+        int centerY = MapGeometry.getIslandCenterY(islandId);
         double sec = System.currentTimeMillis() / 1000.0;
 
         Color auraColor = ElementType.getPrimaryColorById(islandId, Color.WHITE);

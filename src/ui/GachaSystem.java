@@ -1,4 +1,4 @@
-package state;
+package ui;
 
 import audio.SoundManager;
 import core.AssetPaths;
@@ -6,8 +6,7 @@ import core.GamePanel;
 import data.ElementType;
 import data.PlayerProgress;
 import data.PlayerStats;
-import map.ImageHelper;
-import ui.LuminaTheme;
+import util.ImageLoader;
 
 import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
@@ -40,12 +39,23 @@ import java.util.Random;
  * =============================================================================
  */
 public class GachaSystem {
-    private static final String DIR = AssetPaths.DIR_UI_GACHA;
+    // === CẤU HÌNH HẰNG SỐ, CHI PHÍ & BẢNG XÁC SUẤT TÍCH LŨY (0..99) ===
 
-    // === CẤU HÌNH CHI PHÍ & BẢNG XÁC SUẤT TÍCH LŨY (0..99) ===
+    private static final String DIR = AssetPaths.DIR_UI_GACHA;
 
     private static final int ENERGY_GAP_TO_CLOSE = 45;
     private static final int RESULT_OFFSET_Y = -17;
+
+    private static final int SCREEN_BANNERS = 0;
+    private static final int SCREEN_BANNER = 1;
+    private static final int SCREEN_RESULT = 2;
+    private static final int SCREEN_HISTORY = 3;
+    private static final int SCREEN_DETAIL = 4;
+
+    private static final int HISTORY_MAX = 100;
+    private static final int HISTORY_PER_PAGE = 20;
+    private static final float HOVER_SPEED = 0.18f;
+    private static final double HOVER_SCALE = 0.10;
 
     private static final int[] COST_X1  = { 0, 1, 1, 1, 1 };
     private static final int[] COST_X10 = { 0, 10, 10, 10, 10 };
@@ -75,38 +85,24 @@ public class GachaSystem {
             { 1, 2, 3, 4, 5 }
     };
 
-    private static String elementName(int id) {
-        return ElementType.getDisplayNameById(id, "");
-    }
-
-    private static Color elementTheme(int id) {
-        ElementType elem = ElementType.fromId(id);
-        return elem != null ? elem.getSecondaryColor() : Color.GRAY;
-    }
-
-    private static final int SCREEN_BANNERS = 0;
-    private static final int SCREEN_BANNER = 1;
-    private static final int SCREEN_RESULT = 2;
-    private static final int SCREEN_HISTORY = 3;
-    private static final int SCREEN_DETAIL = 4;
-
-    private static final int HISTORY_MAX = 100;
+    // Lịch sử quay dùng chung trong phiên chạy (tối đa HISTORY_MAX lượt gần nhất)
     private static final java.util.ArrayDeque<int[]> history = new java.util.ArrayDeque<>();
+
+    // === THUỘC TÍNH TRẠNG THÁI, VÙNG NÚT & HIỆU ỨNG SSR ===
 
     private final PlayerProgress progress;
     private final Runnable onGetMagicBook;
+    private final Random random = new Random();
 
     private boolean open = false;
     private int screen = SCREEN_BANNERS;
     private int selected = 1;
     private String message = "";
-    private final Random random = new Random();
+    private int historyPage = 0;
 
     private int hovered = 0;
     private int lastMouseX = -1, lastMouseY = -1;
     private final float[] hoverAnim = new float[5];
-    private static final float HOVER_SPEED = 0.18f;
-    private static final double HOVER_SCALE = 0.10;
 
     private final List<Integer> lastResults = new ArrayList<>();
     private final List<Boolean> lastRareFlags = new ArrayList<>();
@@ -117,9 +113,6 @@ public class GachaSystem {
     private final Rectangle btnHistory = new Rectangle(162, 530, 124, 44);
     private final Rectangle btnPrev = new Rectangle(280, 530, 100, 34);
     private final Rectangle btnNext = new Rectangle(420, 530, 100, 34);
-
-    private static final int HISTORY_PER_PAGE = 20;
-    private int historyPage = 0;
     private final Rectangle[] bars = new Rectangle[5];
     private final Rectangle bannerBox = new Rectangle(130, 110, 540, 380);
     private final Rectangle btnX1 = new Rectangle(190, 395, 180, 58);
@@ -130,52 +123,7 @@ public class GachaSystem {
     private long ssrBoomStartMs = 0;
     private final List<SsrParticle> ssrParticles = new ArrayList<>();
 
-    private static class SsrParticle {
-        double x, y, prevX, prevY, vx, vy, size, life, maxLife;
-        Color color;
-        int shapeType;
-
-        SsrParticle(double x, double y, double vx, double vy, double size, double maxLife, Color color, int shapeType) {
-            this.x = this.prevX = x;
-            this.y = this.prevY = y;
-            this.vx = vx;
-            this.vy = vy;
-            this.size = size;
-            this.life = this.maxLife = maxLife;
-            this.color = color;
-            this.shapeType = shapeType;
-        }
-    }
-
-    private void triggerSsrMegaExplosion() {
-        ssrBoomActive = true;
-        ssrBoomStartMs = System.currentTimeMillis();
-        ssrParticles.clear();
-        SoundManager.playBoom();
-
-        int cx = GamePanel.WIDTH / 2;
-        int cy = resultBox.y + resultBox.height / 2;
-
-        Color[] palette = {
-            new Color(255, 240, 80),
-            new Color(255, 130, 30),
-            new Color(255, 70, 210),
-            new Color(80, 245, 255),
-            new Color(170, 120, 255),
-            Color.WHITE
-        };
-
-        for (int i = 0; i < 240; i++) {
-            double angle = random.nextDouble() * Math.PI * 2.0;
-            double speed = 5.0 + random.nextDouble() * 24.0;
-            double vx = Math.cos(angle) * speed;
-            double vy = Math.sin(angle) * speed - 2.5;
-            double size = 6.0 + random.nextDouble() * 14.0;
-            double maxLife = 1.4 + random.nextDouble() * 1.6;
-            Color c = palette[random.nextInt(palette.length)];
-            ssrParticles.add(new SsrParticle(cx, cy, vx, vy, size, maxLife, c, i % 3));
-        }
-    }
+    // === KHỞI TẠO & TRẠNG THÁI MỞ/ĐÓNG ===
 
     public GachaSystem(PlayerProgress progress, Runnable onGetMagicBook) {
         this.progress = progress;
@@ -833,11 +781,11 @@ public class GachaSystem {
     }
 
     private BufferedImage img(String name) {
-        return ImageHelper.getOrLoadImage(DIR + name);
+        return ImageLoader.getOrLoadImage(DIR + name);
     }
 
     private BufferedImage imgAnyExt(String baseName) {
-        return ImageHelper.getOrLoadAnyExt(DIR + baseName);
+        return ImageLoader.getOrLoadAnyExt(DIR + baseName);
     }
 
     private void drawImageButton(Graphics2D g2, String file, Rectangle r, Color fallback, String label) {
@@ -866,5 +814,65 @@ public class GachaSystem {
 
         g2.setStroke(oldStroke);
         LuminaTheme.drawCenteredText(g2, label, r, new Font("Arial", Font.BOLD, 14), new Color(245, 245, 250));
+    }
+
+    // === HÀM HỖ TRỢ NGUYÊN TỐ & HIỆU ỨNG NỔ SSR ===
+
+    private static String elementName(int id) {
+        return ElementType.getDisplayNameById(id, "");
+    }
+
+    private static Color elementTheme(int id) {
+        ElementType elem = ElementType.fromId(id);
+        return elem != null ? elem.getSecondaryColor() : Color.GRAY;
+    }
+
+    private void triggerSsrMegaExplosion() {
+        ssrBoomActive = true;
+        ssrBoomStartMs = System.currentTimeMillis();
+        ssrParticles.clear();
+        SoundManager.playBoom();
+
+        int cx = GamePanel.WIDTH / 2;
+        int cy = resultBox.y + resultBox.height / 2;
+
+        Color[] palette = {
+            new Color(255, 240, 80),
+            new Color(255, 130, 30),
+            new Color(255, 70, 210),
+            new Color(80, 245, 255),
+            new Color(170, 120, 255),
+            Color.WHITE
+        };
+
+        for (int i = 0; i < 240; i++) {
+            double angle = random.nextDouble() * Math.PI * 2.0;
+            double speed = 5.0 + random.nextDouble() * 24.0;
+            double vx = Math.cos(angle) * speed;
+            double vy = Math.sin(angle) * speed - 2.5;
+            double size = 6.0 + random.nextDouble() * 14.0;
+            double maxLife = 1.4 + random.nextDouble() * 1.6;
+            Color c = palette[random.nextInt(palette.length)];
+            ssrParticles.add(new SsrParticle(cx, cy, vx, vy, size, maxLife, c, i % 3));
+        }
+    }
+
+    // === LỚP NỘI BỘ HẠT PHÁO HOA SSR ===
+
+    private static class SsrParticle {
+        double x, y, prevX, prevY, vx, vy, size, life, maxLife;
+        Color color;
+        int shapeType;
+
+        SsrParticle(double x, double y, double vx, double vy, double size, double maxLife, Color color, int shapeType) {
+            this.x = this.prevX = x;
+            this.y = this.prevY = y;
+            this.vx = vx;
+            this.vy = vy;
+            this.size = size;
+            this.life = this.maxLife = maxLife;
+            this.color = color;
+            this.shapeType = shapeType;
+        }
     }
 }

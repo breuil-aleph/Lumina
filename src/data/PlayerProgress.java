@@ -61,24 +61,6 @@ public class PlayerProgress {
         unlockedAvatarIds.add(DEFAULT_AVATAR_ID);
     }
 
-    private void clearAllPlants() {
-        for (int isl = 0; isl < plants.length; isl++) {
-            for (int r = 0; r < ISLAND_SIZE; r++) {
-                for (int c = 0; c < ISLAND_SIZE; c++) {
-                    plants[isl][r][c] = null;
-                }
-            }
-        }
-    }
-
-    private static boolean isValidElementId(int elementId) {
-        return elementId >= 1 && elementId <= ISLAND_COUNT;
-    }
-
-    private static boolean isValidPlantCoord(int islandId, int row, int col) {
-        return isValidElementId(islandId) && row >= 0 && row < ISLAND_SIZE && col >= 0 && col < ISLAND_SIZE;
-    }
-
     // =========================================================================
     // ENERGY & SEEDS
     // =========================================================================
@@ -348,5 +330,25 @@ public class PlayerProgress {
                 }
             }
         }
+    }
+
+    // === HÀM HỖ TRỢ NỘI BỘ ===
+
+    private void clearAllPlants() {
+        for (int isl = 0; isl < plants.length; isl++) {
+            for (int r = 0; r < ISLAND_SIZE; r++) {
+                for (int c = 0; c < ISLAND_SIZE; c++) {
+                    plants[isl][r][c] = null;
+                }
+            }
+        }
+    }
+
+    private static boolean isValidElementId(int elementId) {
+        return elementId >= 1 && elementId <= ISLAND_COUNT;
+    }
+
+    private static boolean isValidPlantCoord(int islandId, int row, int col) {
+        return isValidElementId(islandId) && row >= 0 && row < ISLAND_SIZE && col >= 0 && col < ISLAND_SIZE;
     }
 }

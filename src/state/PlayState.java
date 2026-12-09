@@ -7,8 +7,8 @@ import data.PlayerProgress;
 import data.SaveData;
 import entity.Plant;
 import map.FireArea;
-import map.ImageHelper;
 import map.MapArea;
+import map.MapGeometry;
 import map.TempleArea;
 import map.ThunderArea;
 import map.WaterArea;
@@ -20,6 +20,7 @@ import ui.LuminaFeaturesUI;
 import ui.PlayHUD;
 import ui.SettingsModal;
 import ui.TileActionPopup;
+import util.ImageLoader;
 
 import java.awt.Graphics2D;
 import java.awt.geom.AffineTransform;
@@ -39,7 +40,7 @@ import java.awt.image.BufferedImage;
  *   TileActionPopup, SettingsModal, IslandFogRenderer, LuminaFeaturesUI,
  *   CutsceneRenderer, AvatarDialogueBubble) và duyệt 4 đảo đa hình qua MapArea[].
  * - Thứ tự đọc tiếp theo: Mở ui/TileActionPopup.java (tương tác trồng/nâng/đào),
- *   state/GachaSystem.java (quay thưởng mở đảo) và ui/LuminaFeaturesUI.java (Fever).
+ *   ui/GachaSystem.java (quay thưởng mở đảo) và ui/LuminaFeaturesUI.java (Fever).
  * =============================================================================
  */
 public class PlayState extends GameState {
@@ -110,9 +111,9 @@ public class PlayState extends GameState {
 
         progress.resetForNewGame();
 
-        bgImage = ImageHelper.loadImage(AssetPaths.WORLD_BACKGROUND);
+        bgImage = ImageLoader.loadImage(AssetPaths.WORLD_BACKGROUND);
         for (int i = 1; i <= 4; i++) {
-            barrenIslandImgs[i] = ImageHelper.getOrLoadAnyExt(AssetPaths.islandBarrenBase(i));
+            barrenIslandImgs[i] = ImageLoader.getOrLoadAnyExt(AssetPaths.islandBarrenBase(i));
         }
 
         templeArea = new TempleArea();
@@ -220,9 +221,9 @@ public class PlayState extends GameState {
         for (int i = 1; i <= 4; i++) {
             if (islandAreas[i] != null) islandAreas[i].drawBaseLayer(g2, barrenIslandImgs[i], plantCounts[i]);
         }
-        if (DEBUG_SHOW_GRID) ImageHelper.drawDebugAllGrids(g2, islandAreas);
+        if (DEBUG_SHOW_GRID) MapGeometry.drawDebugAllGrids(g2, islandAreas);
         if (isTilePlantable(selectedIsland, selectedRow, selectedCol)) {
-            ImageHelper.drawSelectedTileHighlight(g2, selectedIsland, selectedRow, selectedCol);
+            MapGeometry.drawSelectedTileHighlight(g2, selectedIsland, selectedRow, selectedCol);
         }
 
         // 2. Vật thể lớp dưới & Cây Thế Giới
@@ -311,7 +312,7 @@ public class PlayState extends GameState {
 
         // [Bước 6] Chiếu ngược Isometric từ (worldX, worldY) tìm đúng ô [đảo, hàng, cột] để đánh dấu chọn
         clearSelection();
-        int[] hit = ImageHelper.findTileAtWorld(worldX, worldY, progress);
+        int[] hit = MapGeometry.findTileAtWorld(worldX, worldY, progress);
         if (hit != null) {
             selectedIsland = hit[0];
             selectedRow = hit[1];
@@ -352,8 +353,8 @@ public class PlayState extends GameState {
     private void focusCameraOnIsland(int islandId) {
         GamePanel gp = gsm.getGamePanel();
         gp.setCameraPosition(
-                (GamePanel.WIDTH / (2.0 * gp.getZoom())) - ImageHelper.getIslandCenterX(islandId),
-                (GamePanel.HEIGHT / (2.0 * gp.getZoom())) - ImageHelper.getIslandCenterY(islandId)
+                (GamePanel.WIDTH / (2.0 * gp.getZoom())) - MapGeometry.getIslandCenterX(islandId),
+                (GamePanel.HEIGHT / (2.0 * gp.getZoom())) - MapGeometry.getIslandCenterY(islandId)
         );
         gp.clampCamera();
     }
@@ -361,8 +362,8 @@ public class PlayState extends GameState {
     public void smoothFocusIsland(int islandId) {
         if (islandId >= 1 && !progress.isIslandUnlocked(islandId)) return;
         clearSelection();
-        int cx = ImageHelper.getIslandCenterX(islandId);
-        int cy = ImageHelper.getIslandCenterY(islandId) - (islandId == 0 ? 700 : 450);
+        int cx = MapGeometry.getIslandCenterX(islandId);
+        int cy = MapGeometry.getIslandCenterY(islandId) - (islandId == 0 ? 700 : 450);
         gsm.getGamePanel().smoothPanAndZoomTo(cx, cy, (islandId == 0) ? 0.22 : 0.19);
     }
 

@@ -3,7 +3,7 @@ package state;
 import core.AssetPaths;
 import core.GamePanel;
 import data.PlayerProgress;
-import map.ImageHelper;
+import util.ImageLoader;
 import ui.AvatarCollectionTab;
 import ui.LuminaTheme;
 import ui.PlayerStatsTab;
@@ -87,11 +87,11 @@ public class AvatarState extends GameState {
         int contentH = footerY - contentY - 10;
         contentBounds = new Rectangle(popupX + padX, contentY, innerW, contentH);
 
-        popupBgImg     = ImageHelper.getOrLoadAnyExt(AssetPaths.avatarMenuBase("popup_bg"));
-        tabActiveImg   = ImageHelper.getOrLoadAnyExt(AssetPaths.avatarMenuBase("tab_active"));
-        tabInactiveImg = ImageHelper.getOrLoadAnyExt(AssetPaths.avatarMenuBase("tab_inactive"));
-        btnBackImg     = ImageHelper.getOrLoadAnyExt(AssetPaths.avatarMenuBase("btn_back"));
-        statusBarImg   = ImageHelper.getOrLoadAnyExt(AssetPaths.avatarMenuBase("status_bar"));
+        popupBgImg     = ImageLoader.getOrLoadAnyExt(AssetPaths.avatarMenuBase("popup_bg"));
+        tabActiveImg   = ImageLoader.getOrLoadAnyExt(AssetPaths.avatarMenuBase("tab_active"));
+        tabInactiveImg = ImageLoader.getOrLoadAnyExt(AssetPaths.avatarMenuBase("tab_inactive"));
+        btnBackImg     = ImageLoader.getOrLoadAnyExt(AssetPaths.avatarMenuBase("btn_back"));
+        statusBarImg   = ImageLoader.getOrLoadAnyExt(AssetPaths.avatarMenuBase("status_bar"));
 
         collectionTab = new AvatarCollectionTab(contentBounds);
         collectionTab.syncWithProgress(getProgress(), true);

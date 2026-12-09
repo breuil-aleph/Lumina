@@ -5,7 +5,8 @@ import core.AssetPaths;
 import core.GamePanel;
 import data.PlayerProgress;
 import entity.Plant;
-import map.ImageHelper;
+import map.MapGeometry;
+import util.ImageLoader;
 
 import java.awt.Color;
 import java.awt.Font;
@@ -40,9 +41,9 @@ public class TileActionPopup {
     private final Rectangle digBounds = new Rectangle();
 
     public TileActionPopup() {
-        this.iconPlantImg = ImageHelper.getOrLoadImage(AssetPaths.HUD_BTN_PLANT);
-        this.iconUpgradeImg = ImageHelper.getOrLoadImage(AssetPaths.HUD_BTN_UPGRADE);
-        this.iconDigImg = ImageHelper.getOrLoadImage(AssetPaths.HUD_BTN_DIG);
+        this.iconPlantImg = ImageLoader.getOrLoadImage(AssetPaths.HUD_BTN_PLANT);
+        this.iconUpgradeImg = ImageLoader.getOrLoadImage(AssetPaths.HUD_BTN_UPGRADE);
+        this.iconDigImg = ImageLoader.getOrLoadImage(AssetPaths.HUD_BTN_DIG);
     }
 
     public void clearBounds() {
@@ -120,8 +121,8 @@ public class TileActionPopup {
         if (selectedIsland < 1 || selectedIsland > 4 || selectedRow < 0 || selectedCol < 0) return;
         if (!tilePlantable || gp == null || progress == null) return;
 
-        int isoX = ImageHelper.getIslandIsoX(selectedIsland, selectedRow, selectedCol);
-        int isoY = ImageHelper.getIslandIsoY(selectedIsland, selectedRow, selectedCol);
+        int isoX = MapGeometry.getIslandIsoX(selectedIsland, selectedRow, selectedCol);
+        int isoY = MapGeometry.getIslandIsoY(selectedIsland, selectedRow, selectedCol);
 
         double zoom = gp.getZoom();
         int screenX = gp.worldToScreenX(isoX);

@@ -2,6 +2,7 @@ package map;
 
 import core.AssetPaths;
 import state.PlayState;
+import util.ImageLoader;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.Graphics2D;
@@ -59,19 +60,19 @@ public class TempleArea extends MapArea {
 
     @Override
     public void loadImages() {
-        islandBgImg = ImageHelper.loadImage(AssetPaths.TEMPLE_ISLAND);
+        islandBgImg = ImageLoader.loadImage(AssetPaths.TEMPLE_ISLAND);
         for (int i = 0; i < 5; i++) {
-            endingTempleImgs[i] = ImageHelper.loadImage(AssetPaths.templeEnd(i + 1));
+            endingTempleImgs[i] = ImageLoader.loadImage(AssetPaths.templeEnd(i + 1));
         }
-        worldTreeImg = ImageHelper.loadImage(AssetPaths.TEMPLE_WORLD_TREE);
+        worldTreeImg = ImageLoader.loadImage(AssetPaths.TEMPLE_WORLD_TREE);
     }
 
     // === VẼ NỀN ĐỀN THỜ & HIỆU ỨNG CROSS-FADE 5 GIAI ĐOẠN ENDING ===
 
     @Override
     public void drawTiles(Graphics2D g2) {
-        int centerX = ImageHelper.getIslandCenterX(ISLAND_ID);
-        int centerY = ImageHelper.getIslandCenterY(ISLAND_ID);
+        int centerX = MapGeometry.getIslandCenterX(ISLAND_ID);
+        int centerY = MapGeometry.getIslandCenterY(ISLAND_ID);
 
         if (islandBgImg != null) {
             int drawW = (int) (MAP0_WIDTH * scaleX);
@@ -83,7 +84,7 @@ public class TempleArea extends MapArea {
         } else {
             for (int r = 0; r < SIZE; r++) {
                 for (int c = 0; c < SIZE; c++) {
-                    ImageHelper.drawIslandTile(g2, null, ISLAND_ID, r, c, new Color(45, 25, 65));
+                    MapGeometry.drawIslandTile(g2, null, ISLAND_ID, r, c, new Color(45, 25, 65));
                 }
             }
         }
@@ -92,8 +93,8 @@ public class TempleArea extends MapArea {
      * Vẽ hiệu ứng chuyển mờ dần (cross-fade) qua 5 ảnh ngôi đền đồng bộ với Ending
      */
     public void drawSteppedTemple(Graphics2D g2, int stepIndex, long stepChangedAt) {
-        int centerX = ImageHelper.getIslandCenterX(ISLAND_ID);
-        int centerY = ImageHelper.getIslandCenterY(ISLAND_ID);
+        int centerX = MapGeometry.getIslandCenterX(ISLAND_ID);
+        int centerY = MapGeometry.getIslandCenterY(ISLAND_ID);
 
         if (stepIndex < 0) {
             drawTempleLayer(g2, islandBgImg, -1, centerX, centerY, 1.0f);
@@ -145,8 +146,8 @@ public class TempleArea extends MapArea {
     public void drawObjects(Graphics2D g2) {
         if (worldTreeImg == null) return;
 
-        int centerX = ImageHelper.getIslandCenterX(ISLAND_ID);
-        int centerY = ImageHelper.getIslandCenterY(ISLAND_ID);
+        int centerX = MapGeometry.getIslandCenterX(ISLAND_ID);
+        int centerY = MapGeometry.getIslandCenterY(ISLAND_ID);
 
         int treeW = TREE_WIDTH;
         int treeH = (int) Math.round(worldTreeImg.getHeight() * ((double) treeW / worldTreeImg.getWidth()));

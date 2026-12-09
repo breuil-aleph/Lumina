@@ -4,7 +4,7 @@ import core.AssetPaths;
 import data.ElementType;
 import data.PlayerProgress;
 import data.PlayerStats;
-import map.ImageHelper;
+import util.ImageLoader;
 
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -69,11 +69,11 @@ public class PlayerStatsTab {
                     elemH
             );
             ElementType elem = ElementType.fromId(elemId);
-            seedIcons[elemId] = elem != null ? ImageHelper.getOrLoadImage(elem.getSeedPath()) : null;
+            seedIcons[elemId] = elem != null ? ImageLoader.getOrLoadImage(elem.getSeedPath()) : null;
         }
 
-        statCardBgImg = ImageHelper.getOrLoadAnyExt(AssetPaths.avatarMenuBase("stat_card"));
-        elemCardBgImg = ImageHelper.getOrLoadAnyExt(AssetPaths.avatarMenuBase("elem_card"));
+        statCardBgImg = ImageLoader.getOrLoadAnyExt(AssetPaths.avatarMenuBase("stat_card"));
+        elemCardBgImg = ImageLoader.getOrLoadAnyExt(AssetPaths.avatarMenuBase("elem_card"));
     }
 
     private void drawGlassCard(Graphics2D g, Rectangle r, Color fill, Color border, int arc) {

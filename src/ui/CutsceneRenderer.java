@@ -3,9 +3,9 @@ package ui;
 import core.AssetPaths;
 import core.GamePanel;
 import data.PlayerProgress;
-import map.ImageHelper;
 import map.TempleArea;
 import state.PlayState;
+import util.ImageLoader;
 
 import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
@@ -94,12 +94,12 @@ public class CutsceneRenderer {
 
     public CutsceneRenderer() {
         for (int i = 0; i < 5; i++) {
-            endingBgImages[i] = ImageHelper.getOrLoadImage(AssetPaths.endingBg(i + 1));
+            endingBgImages[i] = ImageLoader.getOrLoadImage(AssetPaths.endingBg(i + 1));
         }
         for (int i = 1; i <= 4; i++) {
-            mapUnlockImages[i] = ImageHelper.getOrLoadImage(AssetPaths.unlockMapScene(i));
+            mapUnlockImages[i] = ImageLoader.getOrLoadImage(AssetPaths.unlockMapScene(i));
         }
-        victoryEndingImg = ImageHelper.getOrLoadImage(AssetPaths.STORY_VICTORY);
+        victoryEndingImg = ImageLoader.getOrLoadImage(AssetPaths.STORY_VICTORY);
     }
 
     public void resetForNewGame() {
@@ -267,8 +267,8 @@ public class CutsceneRenderer {
 
         int boxX = 40, boxY = 425, boxW = 720, boxH = 145;
 
-        BufferedImage endBoxImg = ImageHelper.getOrLoadAnyExt(AssetPaths.ENDING_DIALOGUE_BOX);
-        if (endBoxImg == null) endBoxImg = ImageHelper.getOrLoadAnyExt(AssetPaths.STORY_DIALOGUE_BOX);
+        BufferedImage endBoxImg = ImageLoader.getOrLoadAnyExt(AssetPaths.ENDING_DIALOGUE_BOX);
+        if (endBoxImg == null) endBoxImg = ImageLoader.getOrLoadAnyExt(AssetPaths.STORY_DIALOGUE_BOX);
 
         if (endBoxImg != null) {
             g2.drawImage(endBoxImg, boxX, boxY, boxW, boxH, null);

@@ -20,25 +20,29 @@ import java.util.concurrent.ConcurrentHashMap;
  *   của javax.sound.sampled (AudioInputStream, Clip, FloatControl) sau các hàm gọi
  *   1 dòng gọn gàng; đồng thời cache sẵn Clip SFX trong ConcurrentHashMap để phát
  *   lại tức thì mà không phải mở/đóng file liên tục.
- * - Thứ tự đọc tiếp theo: Bạn đã hoàn thành trọn vẹn 7 package! Mở CODE_WALKTHROUGH.md
- *   để ôn lại lộ trình giảng code 6 chặng từ A đến Z.
+ * - Thứ tự đọc tiếp theo: Bạn đã hoàn thành trọn vẹn 8 package! Mở CODE_WALKTHROUGH.md
+ *   và ARCHITECTURE_UML.md để ôn lại kiến trúc & lộ trình giảng code từ A đến Z.
  * =============================================================================
  */
 public final class SoundManager {
+    // === HẰNG SỐ ÂM LƯỢNG (dB) & BỘ ĐỆM CLIP SFX ===
+
+    // Nhạc Intro & Menu nhỏ lại (dB âm) để êm dịu hơn
+    private static final float MENU_BGM_GAIN_DB = -2.0f;
+    private static final float GAME_BGM_GAIN_DB = -7.0f;
+    private static final float AMBIENT_GAIN_DB  = 1.5f;
+
+    // Cache các SFX ngắn (click, trồng cây, nâng cấp, đào, boom, gacha) để tái sử dụng Clip, tránh mở/đóng luồng liên tục
+    private static final Map<String, Clip> sfxClipCache = new ConcurrentHashMap<>();
+
+    // === TRẠNG THÁI ÂM THANH TOÀN CỤC ===
+
     private static boolean enabled = true;
     private static Clip bgmClip;
     private static Clip ambientClip;
     private static String currentBgmPath = "";
     private static String desiredBgmPath = AssetPaths.BGM_MENU;
     private static boolean ambientDesired = false;
-
-    // Cache các SFX ngắn (click, trồng cây, nâng cấp, đào, boom, gacha) để tái sử dụng Clip, tránh mở/đóng luồng liên tục
-    private static final Map<String, Clip> sfxClipCache = new ConcurrentHashMap<>();
-
-    // Nhạc Intro & Menu nhỏ lại (dB âm) để êm dịu hơn
-    private static final float MENU_BGM_GAIN_DB = -2.0f;
-    private static final float GAME_BGM_GAIN_DB = -7.0f;
-    private static final float AMBIENT_GAIN_DB  = 1.5f;
 
     static {
         preloadSfx(AssetPaths.SFX_CLICK);

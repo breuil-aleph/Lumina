@@ -1,6 +1,6 @@
 ## Chặng 1: Khởi Chạy Ứng Dụng & Mở Cửa Sổ Game
 
-- **File cần mở:** `src/core/Main.java`, `src/core/AssetPaths.java`
+- **File cần mở:** `src/core/Main.java`, `src/core/AssetPaths.java`, `src/util/ImageLoader.java`
 - **Hàm cần chỉ:** `Main.main(String[] args)`
 - **Ý chính để giảng (3–4 ý):**
   1. `Main.main()` đẩy việc dựng cửa sổ lên luồng **EDT** (`SwingUtilities.invokeLater`) để giao diện Swing chạy an toàn, không bị treo.
@@ -36,19 +36,19 @@
 
 ## Chặng 4: Vào Màn Chơi Chính `PlayState` & 5 Hòn Đảo Isometric Đa Hình
 
-- **File cần mở:** `src/state/PlayState.java`, `src/map/ImageHelper.java`, `src/map/MapArea.java`, `src/map/ThunderArea.java`, `src/map/WaterArea.java`
-- **Hàm cần chỉ:** `PlayState.update()`, `PlayState.draw()`, `PlayState.drawFiveFloatingIslands()`, `ImageHelper.getIslandIsoX/Y()`, `ImageHelper.findTileAtWorld()`, `MapArea.drawBaseLayer()`, `MapArea.drawStageLayer()`
+- **File cần mở:** `src/state/PlayState.java`, `src/map/MapGeometry.java`, `src/map/MapArea.java`, `src/map/ThunderArea.java`, `src/map/WaterArea.java`
+- **Hàm cần chỉ:** `PlayState.update()`, `PlayState.draw()`, `PlayState.drawFiveFloatingIslands()`, `MapGeometry.getIslandIsoX/Y()`, `MapGeometry.findTileAtWorld()`, `MapArea.drawBaseLayer()`, `MapArea.drawStageLayer()`
 - **Ý chính để giảng:**
   1. `PlayState` là "nhạc trưởng" áp dụng **Composition + SRP**: giao việc chuyên sâu cho 8 module (`PlayerProgress`, `PlayHUD`, `TileActionPopup`, `SettingsModal`, `IslandFogRenderer`, `LuminaFeaturesUI`, `CutsceneRenderer`, `AvatarDialogueBubble`).
   2. Trong `PlayState.draw()`, trước khi vẽ bản đồ sẽ lưu `AffineTransform` gốc để áp dụng Zoom/Camera (**World Space**), sau đó `setTransform(originalTransform)` để vẽ HUD cố định trên 800×600 (**Screen Space**).
-  3. **Đa hình & Template Method trên bản đồ:** 5 hòn đảo (`TempleArea`, `FireArea`, `WaterArea`, `ThunderArea`, `WindArea`) kế thừa `MapArea`. Lớp cha chuẩn hóa mốc 5/10/15 cây (`drawBaseLayer`, `drawStageLayer`), còn `PlayState` chỉ duyệt 1 vòng `for` trên `MapArea[]` qua 5 tầng chiều sâu (Nền → Vật thể dưới → Hào quang → Cây → Lớp phủ & Sương mù).
-  4. **Toán học Isometric trong `ImageHelper`:** 4 đảo được đặt quanh Đền Thờ theo góc ngũ giác (Y nhân `0.5` để ép phối cảnh 2:1); từng ô lưới chiếu xuôi bằng `offsetC - offsetR` (X) và `offsetC + offsetR` (Y), đồng thời chiếu ngược bằng `findTileAtWorld()` khi người chơi click chọn ô đất.
+  3. **Đa hình & Template Method trên bản đồ:** 5 hòn đảo (`TempleArea`, `FireArea`, `WaterArea` đóng gói nội bộ `WinterEffectsManager`, `ThunderArea`, `WindArea`) kế thừa `MapArea`. Lớp cha chuẩn hóa mốc 5/10/15 cây (`drawBaseLayer`, `drawStageLayer`), còn `PlayState` chỉ duyệt 1 vòng `for` trên `MapArea[]` qua 5 tầng chiều sâu (Nền → Vật thể dưới → Hào quang → Cây → Lớp phủ & Sương mù).
+  4. **Toán học Isometric trong `MapGeometry`:** 4 đảo được đặt quanh Đền Thờ theo góc ngũ giác (Y nhân `0.5` để ép phối cảnh 2:1); từng ô lưới chiếu xuôi bằng `offsetC - offsetR` (X) và `offsetC + offsetR` (Y), đồng thời chiếu ngược bằng `findTileAtWorld()` khi người chơi click chọn ô đất; còn việc nạp/cache ảnh đã được tách gọn sang `util.ImageLoader`.
 
 ---
 
 ## Chặng 5: Tương Tác Gameplay — Trồng Cây, Fever, Gacha & Avatar
 
-- **File cần mở:** `src/data/ElementType.java`, `src/data/AvatarType.java`, `src/data/PlayerProgress.java`, `src/entity/Plant.java`, `src/ui/TileActionPopup.java`, `src/ui/LuminaFeaturesUI.java`, `src/state/GachaSystem.java`
+- **File cần mở:** `src/data/ElementType.java`, `src/data/AvatarType.java`, `src/data/PlayerProgress.java`, `src/entity/Plant.java`, `src/ui/TileActionPopup.java`, `src/ui/LuminaFeaturesUI.java`, `src/ui/GachaSystem.java`
 - **Hàm cần chỉ:** `PlayState.mousePressed()`, `TileActionPopup.handleClick()`, `Plant.draw()`, `PlayerProgress.produceEnergyTick()`, `GachaSystem.doRoll()`, `GachaSystem.rollOnce()`, `LuminaFeaturesUI.addFeverCharge()`
 - **Ý chính để giảng:**
   1. **Thứ tự ưu tiên click chuột (`PlayState.mousePressed`):** Chặn từ lớp trên cùng xuống dưới cùng: `[Bước 1]` Cutscene → `[Bước 2]` SettingsModal → `[Bước 3]` Thanh Fever / Nav đảo / Popup ô đất → `[Bước 4]` 4 nút HUD → `[Bước 5–6]` Đổi Screen→World để nhặt Spirit Orb hoặc chọn ô Isometric.

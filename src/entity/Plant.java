@@ -2,8 +2,9 @@ package entity;
 
 import core.AssetPaths;
 import data.ElementType;
-import map.ImageHelper;
+import map.MapGeometry;
 import state.PlayState;
+import util.ImageLoader;
 
 import java.awt.AlphaComposite;
 import java.awt.Color;
@@ -34,65 +35,17 @@ import java.util.List;
  * - Điểm sáng OOP: Đóng gói (Encapsulation) toàn bộ vòng đời & hiệu ứng của từng
  *   cây vào 1 đối tượng độc lập; đồng thời chia sẻ bộ đệm đồ họa static (ALPHA_CACHE,
  *   AURA_PAINTS) cho mọi đối tượng Plant để vẽ hàng trăm cây vẫn mượt 60 FPS.
- * - Thứ tự đọc tiếp theo: Mở map/ImageHelper.java để hiểu cách cây biết được
- *   chính xác tọa độ (isoX, isoY) của mình trên bản đồ 2.5D Isometric.
+ * - Thứ tự đọc tiếp theo: Mở util/ImageLoader.java và map/MapGeometry.java để hiểu
+ *   cách nạp ảnh có cache và chiếu tọa độ (isoX, isoY) trên bản đồ 2.5D Isometric.
  * =============================================================================
  */
 public class Plant {
 
-    private final int row;
-    private final int col;
-    private final int elementId;
-    private final ElementType elementType;
-    private int level = 1;
-
-    private BufferedImage imgLv1, imgLv2, imgLv3;
-
-    private double animTick;
-    private double spawnScale = 0.2;
-    private double swayTimer = Math.random() * 10;
-
-    private int badgeTextW = -1;
-    private final int vfxIndex;
-
-    // =========================================================
-    // FLOATING +ENERGY POPUPS (DÀY ĐẶC & SINH ĐỘNG)
-    // =========================================================
-
-    private static class EnergyPopText {
-        final String label;
-        final double driftX;
-        final double bobPhase;
-        double offsetX;
-        double offsetY;
-        float alpha;
-        final long createdAt;
-        static final long DURATION_MS = 1300L;
-
-        EnergyPopText(double amount, long now, int seq) {
-            this.label = (amount >= 10.0)
-                    ? String.format("+%.1f", amount)
-                    : String.format("+%.2f", amount);
-            int dir = (seq % 2 == 0) ? 1 : -1;
-            this.driftX = dir * (8.0 + ((seq * 7) % 13));
-            this.bobPhase = seq * 1.15;
-            this.offsetX = 0;
-            this.offsetY = 0;
-            this.alpha = 1.0f;
-            this.createdAt = now;
-        }
-    }
-
-    private final List<EnergyPopText> energyPopups = new ArrayList<>();
-    private int popupSeq = 0;
-    private static final Font POPUP_ENERGY_FONT = new Font("Arial", Font.BOLD, 15);
-
-    // =========================================================
-    // SHARED CONSTANTS
-    // =========================================================
+    // === HẰNG SỐ DÙNG CHUNG & BỘ ĐỆM ĐỒ HỌA STATIC ===
 
     private static final double DEG_TO_RAD = Math.PI / 180.0;
 
+    private static final Font POPUP_ENERGY_FONT = new Font("Arial", Font.BOLD, 15);
     private static final Font LEVEL_FONT = new Font("Arial", Font.BOLD, 14);
     private static final Font BADGE_FONT = new Font("Arial", Font.BOLD, 13);
 
@@ -116,32 +69,7 @@ public class Plant {
     private static final int[] SPLIT_OVERLAP = {0, 12, 16, 20};
     private static final double[] SPLIT_MAX_ANGLE_RAD = new double[4];
 
-    static {
-        double[] deg = {0, 3.5, 3.0, 2.5};
-        for (int lv = 1; lv <= 3; lv++) {
-            FIRE_SWAY_RAD[lv] = (1.8 + lv * 0.3) * DEG_TO_RAD;
-            SPLIT_MAX_ANGLE_RAD[lv] = deg[lv] * DEG_TO_RAD;
-        }
-    }
-
     private static final AlphaComposite[] ALPHA_CACHE = new AlphaComposite[256];
-
-    static {
-        for (int i = 0; i < ALPHA_CACHE.length; i++) {
-            ALPHA_CACHE[i] = AlphaComposite.getInstance(
-                    AlphaComposite.SRC_OVER,
-                    i / 255f
-            );
-        }
-    }
-
-    private static int alphaIndex(float alpha) {
-        return Math.max(0, Math.min(255, Math.round(alpha * 255)));
-    }
-
-    // =========================================================
-    // UPGRADE VFX
-    // =========================================================
 
     private static final int NUM_PARTICLES = 24;
     private static final long UPGRADE_VFX_DURATION_MS = 1200;
@@ -187,6 +115,19 @@ public class Plant {
     );
 
     static {
+        double[] deg = {0, 3.5, 3.0, 2.5};
+        for (int lv = 1; lv <= 3; lv++) {
+            FIRE_SWAY_RAD[lv] = (1.8 + lv * 0.3) * DEG_TO_RAD;
+            SPLIT_MAX_ANGLE_RAD[lv] = deg[lv] * DEG_TO_RAD;
+        }
+
+        for (int i = 0; i < ALPHA_CACHE.length; i++) {
+            ALPHA_CACHE[i] = AlphaComposite.getInstance(
+                    AlphaComposite.SRC_OVER,
+                    i / 255f
+            );
+        }
+
         for (int i = 0; i < VFX_SLOTS; i++) {
             ElementType type = ElementType.fromId(i);
             Color c = (type != null) ? type.getPrimaryColor() : Color.WHITE;
@@ -218,11 +159,31 @@ public class Plant {
         }
     }
 
+    // === THUỘC TÍNH THỰC THỂ CÂY ===
+
+    private final int row;
+    private final int col;
+    private final int elementId;
+    private final ElementType elementType;
+    private final int vfxIndex;
+    private int level = 1;
+
+    private BufferedImage imgLv1, imgLv2, imgLv3;
+
+    private double animTick;
+    private double spawnScale = 0.2;
+    private double swayTimer = Math.random() * 10;
+    private int badgeTextW = -1;
+
+    private final List<EnergyPopText> energyPopups = new ArrayList<>();
+    private int popupSeq = 0;
+
     private boolean upgradeVfxActive = false;
     private long upgradeVfxStartTime = 0;
-
     private final UpgradeParticle[] upgradeParticles =
             new UpgradeParticle[NUM_PARTICLES];
+
+    // === KHỞI TẠO ===
 
     public Plant(int row, int col, int elementId) {
         this.row = row;
@@ -250,13 +211,13 @@ public class Plant {
 
     private void loadImages() {
         if (elementType != null) {
-            imgLv1 = ImageHelper.getOrLoadImage(elementType.getPlantImagePath(1));
-            imgLv2 = ImageHelper.getOrLoadImage(elementType.getPlantImagePath(2));
-            imgLv3 = ImageHelper.getOrLoadImage(elementType.getPlantImagePath(3));
+            imgLv1 = ImageLoader.getOrLoadImage(elementType.getPlantImagePath(1));
+            imgLv2 = ImageLoader.getOrLoadImage(elementType.getPlantImagePath(2));
+            imgLv3 = ImageLoader.getOrLoadImage(elementType.getPlantImagePath(3));
         } else {
-            imgLv1 = ImageHelper.getOrLoadImage(AssetPaths.plant(elementId, 1));
-            imgLv2 = ImageHelper.getOrLoadImage(AssetPaths.plant(elementId, 2));
-            imgLv3 = ImageHelper.getOrLoadImage(AssetPaths.plant(elementId, 3));
+            imgLv1 = ImageLoader.getOrLoadImage(AssetPaths.plant(elementId, 1));
+            imgLv2 = ImageLoader.getOrLoadImage(AssetPaths.plant(elementId, 2));
+            imgLv3 = ImageLoader.getOrLoadImage(AssetPaths.plant(elementId, 3));
         }
     }
 
@@ -346,8 +307,8 @@ public class Plant {
 
     public void draw(Graphics2D g2) {
         // [Bước 1] Chuyển vị trí lưới (row, col) của cây sang tọa độ pixel Isometric trên bản đồ
-        int isoX = ImageHelper.getIslandIsoX(elementId, row, col);
-        int isoY = ImageHelper.getIslandIsoY(elementId, row, col);
+        int isoX = MapGeometry.getIslandIsoX(elementId, row, col);
+        int isoY = MapGeometry.getIslandIsoY(elementId, row, col);
         int footY = isoY + (PlayState.TILE_H / 2); // Điểm gốc rễ chạm mặt ô đất
 
         // [Bước 2] Tính thời gian đã trôi qua nếu cây đang phát hiệu ứng nâng cấp (tối đa 2 giây)
@@ -698,11 +659,44 @@ public class Plant {
         g2.setFont(oldFont);
     }
 
+    // === GETTERS ===
+
     public int getRow() { return row; }
     public int getCol() { return col; }
     public int getLevel() { return level; }
     public int getElementId() { return elementId; }
     public ElementType getElementType() { return elementType; }
+
+    private static int alphaIndex(float alpha) {
+        return Math.max(0, Math.min(255, Math.round(alpha * 255)));
+    }
+
+    // === LỚP NỘI BỘ (POPUP NĂNG LƯỢNG & HẠT NÂNG CẤP) ===
+
+    private static class EnergyPopText {
+        static final long DURATION_MS = 1300L;
+
+        final String label;
+        final double driftX;
+        final double bobPhase;
+        double offsetX;
+        double offsetY;
+        float alpha;
+        final long createdAt;
+
+        EnergyPopText(double amount, long now, int seq) {
+            this.label = (amount >= 10.0)
+                    ? String.format("+%.1f", amount)
+                    : String.format("+%.2f", amount);
+            int dir = (seq % 2 == 0) ? 1 : -1;
+            this.driftX = dir * (8.0 + ((seq * 7) % 13));
+            this.bobPhase = seq * 1.15;
+            this.offsetX = 0;
+            this.offsetY = 0;
+            this.alpha = 1.0f;
+            this.createdAt = now;
+        }
+    }
 
     private static class UpgradeParticle {
         float offsetX, offsetY, vx, vy, maxLife, size;

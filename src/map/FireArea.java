@@ -3,6 +3,7 @@ package map;
 import core.AssetPaths;
 import data.ElementType;
 import state.PlayState;
+import util.ImageLoader;
 import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -30,55 +31,35 @@ import javax.swing.ImageIcon;
  * - Điểm sáng OOP: Kế thừa MapArea và áp dụng Đa hình bằng cách ghi đè các hook
  *   tùy biến kích thước đảo hoang (getBarrenDrawHeight, getBarrenOffsetY) và
  *   vùng cấm trồng trên đá/dung nham (isPlantable).
- * - Thứ tự đọc tiếp theo: Mở map/WaterArea.java và map/WinterEffectsManager.java.
+ * - Thứ tự đọc tiếp theo: Mở map/WaterArea.java để xem Đảo Nước và hệ thống hiệu ứng mùa đông.
  * =============================================================================
  */
 public class FireArea extends MapArea {
+    // === HẰNG SỐ KÍCH THƯỚC & Ô CẤM TRỒNG ===
+
     public static final int ISLAND_ID = ElementType.FIRE.getId();
     public static final int SIZE = PlayState.ISLAND_SIZE;
-
     public static final int MAP1_WIDTH  = SIZE * PlayState.TILE_W;
     public static final int MAP1_HEIGHT = SIZE * PlayState.TILE_H;
 
-    private BufferedImage islandBgImg;
-    
-    // --- KHAI BÁO BIẾN CHỨA ẢNH GIF VÒNG LỬA DƯỚI ĐÁY ĐẢO ---
-    private Image fireRingGif;
+    // Các ô nằm trên đá/dung nham không cho phép trồng cây
+    private static final int[][] EXTRA_BLOCKED = {
+        {9, 0}, {9, 1}, {0, 0}, {0, 1}, {5, 9}, {6, 9}
+    };
 
+    // === THUỘC TÍNH HÌNH ẢNH & HIỆU ỨNG NÚI LỬA ===
+
+    private BufferedImage islandBgImg;
+    private Image fireRingGif;
     private double animTimer = 0;
     private final Random rand = new Random();
 
-    // 1. Tàn tro lửa bay lên (Embers)
-    private static class Ember {
-        double x, y, vx, vy, size, phase;
-        float life, maxLife;
-        Color color;
-    }
     private final List<Ember> embers = new ArrayList<>();
-
-    // 2. Cột dung nham & Thiên thạch lửa rơi (Lava Meteors & Plumes)
-    private static class FireMeteor {
-        double startX, startY, targetX, targetY;
-        double progress;
-        double maxShockwaveRadius;
-    }
     private final List<FireMeteor> meteors = new ArrayList<>();
-
-    // 3. Khói núi lửa bốc lên
-    private static class SmokeParticle {
-        double x, y, vx, vy;
-        double size, maxSize;
-        float life, maxLife;
-        double wavePhase;
-    }
     private final List<SmokeParticle> smokePuffs = new ArrayList<>();
-
-    // 4. Các điểm thoát nhiệt
-    private static class HeatVent {
-        double x, y;
-        double phase;
-    }
     private final List<HeatVent> heatVents = new ArrayList<>();
+
+    // === KHỞI TẠO & CÁC PHƯƠNG THỨC GHI ĐÈ TỪ MAPAREA ===
 
     public FireArea() {
         super(ISLAND_ID, true);
@@ -89,7 +70,7 @@ public class FireArea extends MapArea {
     @Override
     public void loadImages() {
         // 1. Nạp ảnh nền map đảo
-        islandBgImg = ImageHelper.loadImage(AssetPaths.FIRE_ISLAND);
+        islandBgImg = ImageLoader.loadImage(AssetPaths.FIRE_ISLAND);
 
         // 2. Nạp ảnh GIF động (Dùng ImageIcon để tự động chuyển động từng khung hình)
         loadFireRingGif();
@@ -132,8 +113,8 @@ public class FireArea extends MapArea {
             HeatVent v = new HeatVent();
             int r = 2 + rand.nextInt(SIZE - 4);
             int c = 2 + rand.nextInt(SIZE - 4);
-            v.x = ImageHelper.getIslandIsoX(ISLAND_ID, r, c);
-            v.y = ImageHelper.getIslandIsoY(ISLAND_ID, r, c);
+            v.x = MapGeometry.getIslandIsoX(ISLAND_ID, r, c);
+            v.y = MapGeometry.getIslandIsoY(ISLAND_ID, r, c);
             v.phase = rand.nextDouble() * Math.PI * 2;
             heatVents.add(v);
         }
@@ -143,8 +124,8 @@ public class FireArea extends MapArea {
         Ember e = new Ember();
         double r = 0.5 + rand.nextDouble() * (SIZE - 1.0);
         double c = 0.5 + rand.nextDouble() * (SIZE - 1.0);
-        e.x = ImageHelper.getIslandIsoX(ISLAND_ID, (int) r, (int) c) + (rand.nextDouble() - 0.5) * 120;
-        e.y = ImageHelper.getIslandIsoY(ISLAND_ID, (int) r, (int) c) + (rand.nextDouble() - 0.5) * 60;
+        e.x = MapGeometry.getIslandIsoX(ISLAND_ID, (int) r, (int) c) + (rand.nextDouble() - 0.5) * 120;
+        e.y = MapGeometry.getIslandIsoY(ISLAND_ID, (int) r, (int) c) + (rand.nextDouble() - 0.5) * 60;
 
         e.vx = (rand.nextDouble() - 0.5) * 1.5;
         e.vy = -(1.8 + rand.nextDouble() * 3.0);
@@ -175,8 +156,8 @@ public class FireArea extends MapArea {
         } else {
             double r = 1.0 + rand.nextDouble() * (SIZE - 2.0);
             double c = 1.0 + rand.nextDouble() * (SIZE - 2.0);
-            s.x = ImageHelper.getIslandIsoX(ISLAND_ID, (int) r, (int) c) + (rand.nextDouble() - 0.5) * 60;
-            s.y = ImageHelper.getIslandIsoY(ISLAND_ID, (int) r, (int) c) + (rand.nextDouble() - 0.5) * 30;
+            s.x = MapGeometry.getIslandIsoX(ISLAND_ID, (int) r, (int) c) + (rand.nextDouble() - 0.5) * 60;
+            s.y = MapGeometry.getIslandIsoY(ISLAND_ID, (int) r, (int) c) + (rand.nextDouble() - 0.5) * 30;
         }
 
         s.vx = (rand.nextDouble() - 0.5) * 0.4;
@@ -198,8 +179,8 @@ public class FireArea extends MapArea {
         animTimer += 0.045;
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-        int centerX = ImageHelper.getIslandCenterX(ISLAND_ID);
-        int centerY = ImageHelper.getIslandCenterY(ISLAND_ID);
+        int centerX = MapGeometry.getIslandCenterX(ISLAND_ID);
+        int centerY = MapGeometry.getIslandCenterY(ISLAND_ID);
 
         // =====================================================================
         // BƯỚC 1: VẼ ẢNH GIF VÒNG LỬA DƯỚI ĐÁY ĐẢO (LÀM NỀN LÓT)
@@ -259,16 +240,10 @@ public class FireArea extends MapArea {
                 } else {
                     tileColor = new Color(95 + (int) (25 * localPulse), 30, 25);
                 }
-                ImageHelper.drawIslandTile(g2, null, ISLAND_ID, r, c, tileColor);
+                MapGeometry.drawIslandTile(g2, null, ISLAND_ID, r, c, tileColor);
             }
         }
     }
-
-    // Thêm hàm này vào FireArea.java
-    private static final int[][] EXTRA_BLOCKED = {
-        {9,0}, {9,1}, {0,0}, {0,1}, {5,9}, {6,9}
-        // Nhìn tọa độ (r, c) màu xanh trên Đảo Lửa, ô nào đè lên đá/dung nham thì điền vào đây:
-    };
 
     @Override
     public int getBarrenDrawHeight() {
@@ -285,13 +260,14 @@ public class FireArea extends MapArea {
         // Né 2 vòng đá ngoài cùng
         if (r > SIZE - 3 || c > SIZE - 3) return false;
 
-        // Né các ô lẻ bạn muốn xóa thêm
+        // Né các ô lẻ đè lên đá/dung nham
         for (int[] tile : EXTRA_BLOCKED) {
             if (tile[0] == r && tile[1] == c) return false;
         }
 
         return true;
     }
+
     private void drawHeatVentGlow(Graphics2D g2) {
         Composite oldComp = g2.getComposite();
         for (HeatVent v : heatVents) {
@@ -376,8 +352,8 @@ public class FireArea extends MapArea {
             FireMeteor m = new FireMeteor();
             int r = 1 + rand.nextInt(SIZE - 2);
             int c = 1 + rand.nextInt(SIZE - 2);
-            m.targetX = ImageHelper.getIslandIsoX(ISLAND_ID, r, c);
-            m.targetY = ImageHelper.getIslandIsoY(ISLAND_ID, r, c);
+            m.targetX = MapGeometry.getIslandIsoX(ISLAND_ID, r, c);
+            m.targetY = MapGeometry.getIslandIsoY(ISLAND_ID, r, c);
             m.startX = m.targetX - 220 - rand.nextInt(120);
             m.startY = m.targetY - 550 - rand.nextInt(180);
             m.progress = 0.0;
@@ -458,5 +434,31 @@ public class FireArea extends MapArea {
         }
 
         g2.setComposite(oldComp);
+    }
+
+    // === LỚP NỘI BỘ MÔ PHỎNG HẠT & HIỆU ỨNG ĐẢO LỬA ===
+
+    private static class Ember {
+        double x, y, vx, vy, size, phase;
+        float life, maxLife;
+        Color color;
+    }
+
+    private static class FireMeteor {
+        double startX, startY, targetX, targetY;
+        double progress;
+        double maxShockwaveRadius;
+    }
+
+    private static class SmokeParticle {
+        double x, y, vx, vy;
+        double size, maxSize;
+        float life, maxLife;
+        double wavePhase;
+    }
+
+    private static class HeatVent {
+        double x, y;
+        double phase;
     }
 }

@@ -1,6 +1,6 @@
 package core;
 
-import map.ImageHelper;
+import util.ImageLoader;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
@@ -56,7 +56,7 @@ public class Main {
 
             // [Bước 3] Nạp icon ứng dụng và thu phóng sẵn nhiều kích cỡ (16px -> 256px)
             // Tại sao tạo nhiều kích cỡ? Để Windows/Taskbar chọn đúng cỡ phù hợp mà không bị răng cưa hay mờ ảnh.
-            BufferedImage rawIcon = ImageHelper.loadImage(AssetPaths.APP_ICON);
+            BufferedImage rawIcon = ImageLoader.loadImage(AssetPaths.APP_ICON);
             if (rawIcon != null) {
                 int[] sizes = { 16, 20, 24, 32, 40, 48, 64, 128, 256 };
                 List<Image> iconList = new ArrayList<>();

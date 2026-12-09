@@ -5,7 +5,7 @@ import data.AvatarType;
 import data.ElementType;
 import data.SaveData;
 import data.SaveManager;
-import map.ImageHelper;
+import util.ImageLoader;
 
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -68,15 +68,15 @@ public class SaveLoadState extends GameState {
 
         btnBack = new Rectangle((800 - 150) / 2, 522, 150, 46);
 
-        bgSaveLoadImg = ImageHelper.getOrLoadAnyExt(AssetPaths.SAVELOAD_BG);
-        titleSaveImg  = ImageHelper.getOrLoadAnyExt(AssetPaths.SAVELOAD_TITLE_SAVE);
-        titleLoadImg  = ImageHelper.getOrLoadAnyExt(AssetPaths.SAVELOAD_TITLE_LOAD);
-        slotCardImg   = ImageHelper.getOrLoadAnyExt(AssetPaths.SAVELOAD_SLOT_CARD);
-        slotEmptyImg  = ImageHelper.getOrLoadAnyExt(AssetPaths.SAVELOAD_SLOT_EMPTY);
-        btnBackImg    = ImageHelper.getOrLoadAnyExt(AssetPaths.SAVELOAD_BTN_BACK);
+        bgSaveLoadImg = ImageLoader.getOrLoadAnyExt(AssetPaths.SAVELOAD_BG);
+        titleSaveImg  = ImageLoader.getOrLoadAnyExt(AssetPaths.SAVELOAD_TITLE_SAVE);
+        titleLoadImg  = ImageLoader.getOrLoadAnyExt(AssetPaths.SAVELOAD_TITLE_LOAD);
+        slotCardImg   = ImageLoader.getOrLoadAnyExt(AssetPaths.SAVELOAD_SLOT_CARD);
+        slotEmptyImg  = ImageLoader.getOrLoadAnyExt(AssetPaths.SAVELOAD_SLOT_EMPTY);
+        btnBackImg    = ImageLoader.getOrLoadAnyExt(AssetPaths.SAVELOAD_BTN_BACK);
 
         for (int i = 1; i <= 4; i++) {
-            seedIcons[i] = ImageHelper.getOrLoadImage(AssetPaths.seed(i));
+            seedIcons[i] = ImageLoader.getOrLoadImage(AssetPaths.seed(i));
         }
 
         refreshSlotPreviews();
@@ -162,7 +162,7 @@ public class SaveLoadState extends GameState {
 
                 String rawAvId = preview.getActiveAvatarId();
                 String avId = (rawAvId != null && !rawAvId.isEmpty()) ? rawAvId : AvatarType.LUMI.getId();
-                BufferedImage avImg = ImageHelper.getOrLoadImage(AssetPaths.avatarChibi(avId));
+                BufferedImage avImg = ImageLoader.getOrLoadImage(AssetPaths.avatarChibi(avId));
                 if (avImg != null) {
                     g2.drawImage(avImg, avX + 2, avY + 2, avBoxSize - 4, avBoxSize - 4, null);
                 }

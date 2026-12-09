@@ -77,8 +77,8 @@ public abstract class MapArea {
         double scale = getTileRenderScale();
         AffineTransform oldTx = null;
         if (scale != 1.0) {
-            int cx = ImageHelper.getIslandCenterX(islandId);
-            int cy = ImageHelper.getIslandCenterY(islandId);
+            int cx = MapGeometry.getIslandCenterX(islandId);
+            int cy = MapGeometry.getIslandCenterY(islandId);
             oldTx = g2.getTransform();
             g2.translate(cx, cy);
             g2.scale(scale, scale);
@@ -86,8 +86,8 @@ public abstract class MapArea {
         }
 
         if (plantCount < 5 && barrenImg != null) {
-            int cx = ImageHelper.getIslandCenterX(islandId);
-            int cy = ImageHelper.getIslandCenterY(islandId);
+            int cx = MapGeometry.getIslandCenterX(islandId);
+            int cy = MapGeometry.getIslandCenterY(islandId);
             int w = getBarrenDrawWidth();
             int h = getBarrenDrawHeight();
             g2.drawImage(barrenImg, cx - w / 2, cy - h / 2 + getBarrenOffsetY(), w, h, null);
