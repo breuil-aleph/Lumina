@@ -1,6 +1,9 @@
 package map;
 
+import core.AssetPaths;
+import data.ElementType;
 import state.PlayState;
+import util.ImageLoader;
 import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -23,24 +26,21 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
-/**
- * ĐẢO 3 - THẾ GIỚI SẤM SÉT (màu chủ đạo: tím)
- *
- * Bố cục: vành đảo -> chân đồi -> 4 ô trồng cây (mỗi ô 3x3) ngăn bởi đường chữ thập
- * -> quảng trường trung tâm có quả cầu lơ lửng. Cổng sấm sét đứng ở góc sau của đảo.
- * Trên trời: mây bão tím, sét đánh (có nháy sáng), tia điện nhỏ bay lên.
- *
- * ===== CHỖ ĐỂ CHÈN ẢNH (đặt trong thư mục res/map3/, chưa có ảnh thì tự vẽ hình giữ chỗ) =====
- *   gate.png        - cổng / vòng tròn sấm sét, đứng ở góc sau. Chỉnh GATE_H, GATE_R, GATE_C bên dưới.
- *   center_orb.png  - quả cầu/bong bóng lơ lửng giữa đảo. Chỉnh ORB_W, ORB_LIFT bên dưới.
- *   lake.png        - hồ nước dưới quả cầu (ảnh phẳng nằm trên mặt đất, dạng hình thoi/elip 2:1). Chỉnh LAKE_W.
- *   ring_back.png, ring_front.png - (tuỳ chọn) vành hào quang kiểu sao Thổ, cùng kích thước & căn giữa:
- *                     ring_back là nửa nằm sau đảo, ring_front là nửa nằm trước đảo. Có ảnh thì bỏ vành tự vẽ.
- *   map3_island.png - (tuỳ chọn) ảnh nền cả đảo 2880x1440; nếu có thì thay luôn nền ô tự vẽ.
- *   plant_lv1/2/3.png - cây người chơi trồng (Plant.java nạp), nên vẽ tông tím.
+/*
+ * =============================================================================
+ * LỚP: ThunderArea (Đảo 3 — Lôi Đình Đảo, mở khóa tại Gacha Banner 2)
+ * -----------------------------------------------------------------------------
+ * - Vai trò trong game: Hòn đảo nguyên tố Sét mang sắc tím huyền bí ở góc Tây Nam,
+ *   nổi bật với cổng sấm sét, hồ phản chiếu, vành hào quang kiểu sao Thổ, 3 kênh
+ *   sét đánh phân nhánh đệ quy và quả cầu Lôi Cầu lơ lửng ngay trên trung tâm đảo.
+ * - Điểm sáng OOP: Kế thừa MapArea và khai thác tối đa Đa hình 2 tầng:
+ *   drawObjects() vẽ cảnh nằm DƯỚI cây trồng, còn drawOverlay() vẽ Lôi Cầu nằm
+ *   TRÊN ngọn cây để tạo cảm giác chiều sâu không gian 2.5D tự nhiên.
+ * - Thứ tự đọc tiếp theo: Mở map/WindArea.java để xem hòn đảo cuối cùng (Đảo Gió).
+ * =============================================================================
  */
 public class ThunderArea extends MapArea {
-    public static final int ISLAND_ID = 3;
+    public static final int ISLAND_ID = ElementType.THUNDER.getId();
     public static final int SIZE = PlayState.ISLAND_SIZE;
 
     public static final int MAP3_WIDTH  = SIZE * PlayState.TILE_W;
@@ -84,26 +84,41 @@ public class ThunderArea extends MapArea {
     private static final double[] BOLT_PERIOD = {3.3, 4.7, 6.1};
     private static final double[] BOLT_OFFSET = {0.0, 1.7, 3.1};
 
+    // Các ô lẻ cấm trồng trên Đảo Sét
+    private static final int[][] EXTRA_BLOCKED = {
+        {9, 1}, {10, 1}, {10, 2}, {10, 3}, {10, 5}, {10, 6}, {10, 10},
+        {1, 10}, {1, 9}, {1, 8}, {1, 1}, {1, 2}, {2, 1}, {5, 5}, {5, 6}, {6, 5}, {6, 6}
+    };
+
+    // === THUỘC TÍNH HÌNH ẢNH & TRẠNG THÁI SÉT ===
+
     private BufferedImage islandBgImg, gateImg, orbImg, lakeImg, ringBackImg, ringFrontImg;
     private final long[] boltSlot = {-1, -1, -1};
     private final Path2D[] boltMain = new Path2D[3];
     private final Path2D[] boltBranch = new Path2D[3];
     private final double[][] boltTarget = new double[3][3];  // x, y, loại (1 quả cầu, 2 trời)
 
+    // Trạng thái sét của khung hình hiện tại (tính trong drawObjects, dùng lại ở drawOverlay)
+    private final double[] stormInten = new double[3];
+    private double stormCharge = 0, stormSec = 0;
+    // Chỉ thành true khi PlayState có gọi drawOverlay(). Chưa gọi thì quả cầu tự vẽ ngay trong drawObjects
+    private boolean overlayHooked = false;
+
+    // === KHỞI TẠO & CÁC PHƯƠNG THỨC GHI ĐÈ TỪ MAPAREA ===
+
     public ThunderArea() {
-        super(false);
+        super(ISLAND_ID, false);
         loadImages();
     }
 
     @Override
     public void loadImages() {
-        islandBgImg = ImageHelper.loadImage("res/map3/map3_island.png");
-        if (islandBgImg == null) islandBgImg = ImageHelper.loadImage("res/map3_earth/map3_island.png");
-        gateImg = ImageHelper.loadImage("res/map3/gate.png");
-        orbImg = ImageHelper.loadImage("res/map3/center_orb.png");
-        lakeImg = ImageHelper.loadImage("res/map3/lake.png");
-        ringBackImg = ImageHelper.loadImage("res/map3/ring_back.png");
-        ringFrontImg = ImageHelper.loadImage("res/map3/ring_front.png");
+        islandBgImg = ImageLoader.loadImage(AssetPaths.THUNDER_ISLAND);
+        gateImg = ImageLoader.loadImage(AssetPaths.THUNDER_GATE);
+        orbImg = ImageLoader.loadImage(AssetPaths.THUNDER_CENTER_ORB);
+        lakeImg = ImageLoader.loadImage(AssetPaths.THUNDER_LAKE);
+        ringBackImg = ImageLoader.loadImage(AssetPaths.THUNDER_RING_BACK);
+        ringFrontImg = ImageLoader.loadImage(AssetPaths.THUNDER_RING_FRONT);
     }
 
     // =========================================================================
@@ -118,10 +133,6 @@ public class ThunderArea extends MapArea {
         if (layer == 1) return FOOT;
         return PLOT;
     }
-    // Các ô lẻ muốn cấm thêm trong khu vực PLOT (nếu có)
-    private static final int[][] EXTRA_BLOCKED = {
-        {9,1}, {10,1}, {10,2}, {10,3}, {10,5}, {10,6}, {10,10}, {1,10}, {1,9}, {1,8}, {1,1}, {1,2}, {2,1}, {5,5}, {5,6},{6,5}, {6,6}  
-    };
 
     @Override
     public boolean isPlantable(int r, int c) {
@@ -133,12 +144,12 @@ public class ThunderArea extends MapArea {
         }
         return true;
     }
-    // Toạ độ world của điểm (r, c) có thể là số lẻ - cùng công thức với ImageHelper
+    // Toạ độ world của điểm (r, c) có thể là số lẻ - cùng công thức với MapGeometry
     private double isoX(double r, double c) {
-        return ImageHelper.getIslandCenterX(ISLAND_ID) + (c - r) * (PlayState.TILE_W / 2.0);
+        return MapGeometry.getIslandCenterX(ISLAND_ID) + (c - r) * (PlayState.TILE_W / 2.0);
     }
     private double isoY(double r, double c) {
-        return ImageHelper.getIslandCenterY(ISLAND_ID) + (c + r - (SIZE - 1)) * (PlayState.TILE_H / 2.0);
+        return MapGeometry.getIslandCenterY(ISLAND_ID) + (c + r - (SIZE - 1)) * (PlayState.TILE_H / 2.0);
     }
 
     private static double frac(double v) { return v - Math.floor(v); }
@@ -156,11 +167,11 @@ public class ThunderArea extends MapArea {
     // =========================================================================
     @Override
     public void drawTiles(Graphics2D g2) {
-        int cx = ImageHelper.getIslandCenterX(ISLAND_ID);
-        int cy = ImageHelper.getIslandCenterY(ISLAND_ID);
+        int cx = MapGeometry.getIslandCenterX(ISLAND_ID);
+        int cy = MapGeometry.getIslandCenterY(ISLAND_ID);
 
         if (islandBgImg != null) {
-            ImageHelper.drawAreaBackground(g2, islandBgImg, cx, cy, MAP3_WIDTH, MAP3_HEIGHT);
+            MapGeometry.drawAreaBackground(g2, islandBgImg, cx, cy, MAP3_WIDTH, MAP3_HEIGHT);
             return;
         }
 
@@ -170,11 +181,11 @@ public class ThunderArea extends MapArea {
         for (int r = 0; r < SIZE; r++) {
             for (int c = 0; c < SIZE; c++) {
                 int kind = kindOf(r, c);
-                ImageHelper.drawIslandTile(g2, null, ISLAND_ID, r, c, groundColor(kind, r, c));
+                MapGeometry.drawIslandTile(g2, null, ISLAND_ID, r, c, groundColor(kind, r, c));
                 if (kind == PLOT) {
                     // luống đất
-                    int x = ImageHelper.getIslandIsoX(ISLAND_ID, r, c);
-                    int y = ImageHelper.getIslandIsoY(ISLAND_ID, r, c);
+                    int x = MapGeometry.getIslandIsoX(ISLAND_ID, r, c);
+                    int y = MapGeometry.getIslandIsoY(ISLAND_ID, r, c);
                     g2.setStroke(new BasicStroke(5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
                     g2.setColor(new Color(40, 24, 66, 170));
                     g2.drawLine(x - 40, y - 20 - 10, x + 40, y + 20 - 10);
@@ -218,18 +229,13 @@ public class ThunderArea extends MapArea {
     // =========================================================================
     // VẬT THỂ + HIỆU ỨNG BÃO
     // =========================================================================
-    // Trạng thái sét của khung hình hiện tại (tính trong drawObjects, dùng lại ở drawOverlay)
-    private final double[] stormInten = new double[3];
-    private double stormCharge = 0, stormSec = 0;
-    // Chỉ thành true khi PlayState có gọi drawOverlay(). Chưa gọi thì quả cầu tự vẽ ngay trong drawObjects (nằm dưới cây)
-    private boolean overlayHooked = false;
 
     /** LƯỢT DƯỚI - vẽ TRƯỚC cây: mọi thứ của đảo, trừ quả cầu (quả cầu vẽ ở drawOverlay để nằm trên cây) */
     @Override
     public void drawObjects(Graphics2D g2) {
         double sec = System.currentTimeMillis() / 1000.0;
-        int cx = ImageHelper.getIslandCenterX(ISLAND_ID);
-        int cy = ImageHelper.getIslandCenterY(ISLAND_ID);
+        int cx = MapGeometry.getIslandCenterX(ISLAND_ID);
+        int cy = MapGeometry.getIslandCenterY(ISLAND_ID);
 
         Object oldAA = g2.getRenderingHint(RenderingHints.KEY_ANTIALIASING);
         Object oldInterp = g2.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
@@ -271,10 +277,11 @@ public class ThunderArea extends MapArea {
     }
 
     /** LƯỢT TRÊN - PlayState gọi SAU KHI vẽ cây, nên quả cầu lơ lửng nằm trên cây */
+    @Override
     public void drawOverlay(Graphics2D g2) {
         overlayHooked = true;
-        int cx = ImageHelper.getIslandCenterX(ISLAND_ID);
-        int cy = ImageHelper.getIslandCenterY(ISLAND_ID);
+        int cx = MapGeometry.getIslandCenterX(ISLAND_ID);
+        int cy = MapGeometry.getIslandCenterY(ISLAND_ID);
 
         Object oldAA = g2.getRenderingHint(RenderingHints.KEY_ANTIALIASING);
         Object oldInterp = g2.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
@@ -465,8 +472,8 @@ public class ThunderArea extends MapArea {
 
     // ------------------------------ Cổng sấm sét (góc sau) ------------------------------
     private void drawGate(Graphics2D g2, double sec, double flash) {
-        int x = ImageHelper.getIslandIsoX(ISLAND_ID, GATE_R, GATE_C);
-        int y = ImageHelper.getIslandIsoY(ISLAND_ID, GATE_R, GATE_C) + PlayState.TILE_H / 4 - GATE_LIFT;
+        int x = MapGeometry.getIslandIsoX(ISLAND_ID, GATE_R, GATE_C);
+        int y = MapGeometry.getIslandIsoY(ISLAND_ID, GATE_R, GATE_C) + PlayState.TILE_H / 4 - GATE_LIFT;
 
         if (gateImg != null) {
             int h = GATE_H;
@@ -543,6 +550,7 @@ public class ThunderArea extends MapArea {
 
     // ------------------------------ Quả cầu lơ lửng ở trung tâm ------------------------------
     private void drawOrb(Graphics2D g2, int cx, int cy, double sec, double charge) {
+        // Hiệu ứng lơ lửng bằng sóng sin: Math.sin(sec * 1.2) đi từ -1 đến +1 mỗi ~5.2 giây -> quả cầu bồng bềnh ±22px
         double bob = Math.sin(sec * 1.2) * 22;
         double ox = cx, oy = cy - ORB_LIFT + bob, R = 120;
 
@@ -743,35 +751,6 @@ public class ThunderArea extends MapArea {
             g2.fill(new Ellipse2D.Double(ex - 7, ey - 7, 14, 14));
         }
         drawDebugCircle(g2, ox, oy, R, R);
-    }
-
-    // ------------------------------ Mây bão ------------------------------
-    private void drawStormClouds(Graphics2D g2, int cx, int cy, double sec, double flash) {
-        // {pha, độ lệch dọc so với tâm đảo, tốc độ, kích cỡ, độ đậm}
-        double[][] clouds = {
-            {0.00, -1850, 0.012, 1.3, 0.85}, {0.22, -1700, 0.009, 1.6, 0.85},
-            {0.45, -1950, 0.014, 1.2, 0.85}, {0.68, -1780, 0.010, 1.5, 0.85},
-            {0.85, -1900, 0.011, 1.1, 0.85}, {0.10, -1250, 0.016, 1.0, 0.55},
-            {0.55,   900, 0.013, 1.0, 0.35}, {0.30,  1000, 0.011, 0.9, 0.35},
-            {0.80,   820, 0.015, 1.1, 0.35}
-        };
-        double range = 4200, xStart = cx - 2600;
-        Color dark = new Color(48, 32, 86), lit = new Color(176, 136, 244);
-        Color body = lerp(dark, lit, flash * 0.8);
-        Color under = lerp(new Color(30, 18, 58), lit, flash * 0.5);
-        for (double[] cl : clouds) {
-            double p = frac(cl[0] + sec * cl[2]);
-            double x = xStart + p * range, y = cy + cl[1], s = cl[3];
-            float a = (float) (cl[4] * Math.min(1.0, Math.min(p, 1 - p) * 6));
-            g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, a));
-            g2.setColor(under);
-            g2.fill(new Ellipse2D.Double(x - 260 * s, y - 20 * s, 520 * s, 90 * s));
-            g2.setColor(body);
-            g2.fill(new Ellipse2D.Double(x - 200 * s, y - 70 * s, 260 * s, 110 * s));
-            g2.fill(new Ellipse2D.Double(x - 60 * s, y - 110 * s, 300 * s, 140 * s));
-            g2.fill(new Ellipse2D.Double(x + 90 * s, y - 60 * s, 250 * s, 100 * s));
-        }
-        g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 1f));
     }
 
     // ------------------------------ Sét ------------------------------

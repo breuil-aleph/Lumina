@@ -1,5 +1,6 @@
 package ui;
 
+import data.AvatarType;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.FontMetrics;
@@ -10,11 +11,24 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Random;
 
+/*
+ * =============================================================================
+ * LỚP: AvatarDialogueBubble (Bong bóng lời thoại tự động cạnh khung Avatar)
+ * -----------------------------------------------------------------------------
+ * - Vai trò trong game: Khi người chơi tạm dừng tay khoảng 8 giây, nhân vật đang
+ *   đeo sẽ tự trò chuyện bằng một bong bóng thoại trắng có đuôi trỏ về phía Avatar,
+ *   giúp trò chơi thêm thân thiện và có cảm giác "có người bạn đồng hành".
+ * - Điểm sáng OOP: Đóng gói (Encapsulation) toàn bộ bộ đếm nhàn rỗi và bảo vệ đa
+ *   luồng bằng synchronized (vì Swing EDT gọi draw() còn luồng game gọi update());
+ *   tách kho dữ liệu câu thoại sang AvatarDialogues.
+ * - Thứ tự đọc tiếp theo: Mở ui/AvatarDialogues.java rồi kết thúc ở audio/SoundManager.java.
+ * =============================================================================
+ */
 public class AvatarDialogueBubble {
-    private static final long INITIAL_IDLE_MILLIS = 2_000;
-    private static final long DISPLAY_MILLIS = 2_000;
-    private static final long MIN_BREAK_MILLIS = 1_000;
-    private static final long MAX_BREAK_MILLIS = 2_000; // FIXME: TEST BUBBLE
+    private static final long INITIAL_IDLE_MILLIS = 8_000;
+    private static final long DISPLAY_MILLIS = 5_000;
+    private static final long MIN_BREAK_MILLIS = 12_000;
+    private static final long MAX_BREAK_MILLIS = 22_000;
     private static final int MAX_TEXT_WIDTH = 280;
     private static final int PADDING_X = 12;
     private static final int PADDING_Y = 9;
@@ -34,7 +48,12 @@ public class AvatarDialogueBubble {
         resetIdleTimer(System.currentTimeMillis());
     }
 
+    // === CẬP NHẬT BỘ ĐẾM NHÀN RỖI & VẼ BONG BÓNG THOẠI ===
+
     public synchronized void update(long now, String avatarId) {
+        if (avatarId == null || avatarId.isEmpty()) {
+            avatarId = AvatarType.LUMI.getId();
+        }
         if (!avatarId.equals(currentAvatarId)) {
             currentAvatarId = avatarId;
             hideCurrentDialogue();
