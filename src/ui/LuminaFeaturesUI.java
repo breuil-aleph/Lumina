@@ -24,9 +24,9 @@ import java.awt.geom.AffineTransform;
 import java.awt.geom.Point2D;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Random;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /*
  * =============================================================================
@@ -57,15 +57,15 @@ public class LuminaFeaturesUI {
     private final Random random = new Random();
 
     // 1. Vũ trụ sống động (sao băng, sao nền, tinh vân, hành tinh, thiên thạch)
-    private final List<ShootingStar> shootingStars = new ArrayList<>();
+    private final List<ShootingStar> shootingStars = new CopyOnWriteArrayList<>();
     private final List<SpaceRock> spaceRocks = new ArrayList<>();
     private final double[][] bgStars = new double[150][4];
     private BufferedImage nebulaImg, shootingStarImg;
     private final BufferedImage[] planetImgs = new BufferedImage[3];
 
     // 2. Số bay +NL & Tinh Hoa Rơi (Spirit Orb)
-    private final List<FloatingText> floatingTexts = new ArrayList<>();
-    private final List<SpiritOrb> activeOrbs = new ArrayList<>();
+    private final List<FloatingText> floatingTexts = new CopyOnWriteArrayList<>();
+    private final List<SpiritOrb> activeOrbs = new CopyOnWriteArrayList<>();
     private long nextOrbSpawnMs = System.currentTimeMillis() + 10000;
 
     // 3. Cơ chế Bùng Nổ Linh Khí (Elemental Fever - x2 sản lượng 30s)
@@ -80,11 +80,13 @@ public class LuminaFeaturesUI {
     private Color milestoneColor = new Color(255, 225, 110);
     private long milestoneStartMs = 0;
     private boolean milestoneIsFever10 = false;
-    private final List<IslandRevivalAnim> islandRevivals = new ArrayList<>();
+    private final List<IslandRevivalAnim> islandRevivals = new CopyOnWriteArrayList<>();
 
     // 5. Nút dịch chuyển nhanh 5 đảo & Thanh Linh Khí Bùng Nổ
     private final Rectangle[] navIslandBtns = new Rectangle[5];
     private final BufferedImage[] navIslandImgs = new BufferedImage[5];
+    private final BufferedImage[] navIslandLockedImgs = new BufferedImage[5];
+    private BufferedImage navLockedFallbackImg;
 
     private final Rectangle feverBarRect = new Rectangle(382, 6, 266, 62);
     private final BufferedImage[] feverStageImgs = new BufferedImage[6];
@@ -140,9 +142,13 @@ public class LuminaFeaturesUI {
         int totalActualHeight = navStepY * 4 + navSize;
         int navStartY = topLimit + (bottomLimit - topLimit - totalActualHeight) / 2;
 
+        navLockedFallbackImg = ImageLoader.getOrLoadAnyExt(DIR + "nav_locked");
         for (int i = 0; i < 5; i++) {
             navIslandBtns[i] = new Rectangle(navX, navStartY + i * navStepY, navSize, navSize);
             navIslandImgs[i] = ImageLoader.getOrLoadAnyExt(DIR + navNames[i]);
+            if (i >= 2) {
+                navIslandLockedImgs[i] = ImageLoader.getOrLoadAnyExt(DIR + navNames[i] + "_locked");
+            }
         }
 
         int[] stages = { 0, 2, 4, 6, 8, 10 };
@@ -251,21 +257,17 @@ public class LuminaFeaturesUI {
             s.life = s.maxLife = 1.6 + random.nextDouble() * 1.0;
             shootingStars.add(s);
         }
-        Iterator<ShootingStar> itStar = shootingStars.iterator();
-        while (itStar.hasNext()) {
-            ShootingStar s = itStar.next();
+        for (ShootingStar s : shootingStars) {
             s.x += s.vx;
             s.y += s.vy;
             s.life -= 0.016;
-            if (s.life <= 0) itStar.remove();
+            if (s.life <= 0) shootingStars.remove(s);
         }
         islandRevivals.removeIf(a -> (now - a.startMs) > IslandRevivalAnim.DURATION_MS);
-        Iterator<FloatingText> itTxt = floatingTexts.iterator();
-        while (itTxt.hasNext()) {
-            FloatingText ft = itTxt.next();
+        for (FloatingText ft : floatingTexts) {
             ft.worldY -= ft.vy;
             ft.life -= 0.016;
-            if (ft.life <= 0) itTxt.remove();
+            if (ft.life <= 0) floatingTexts.remove(ft);
         }
 
         if (playState != null && now >= nextOrbSpawnMs && activeOrbs.size() < 3) {
@@ -287,9 +289,13 @@ public class LuminaFeaturesUI {
             }
         }
 
-        if (playState != null && AvatarType.fromIdOrDefault(playState.getActiveAvatarId()).autoCollectsOrbs() && !activeOrbs.isEmpty()) {
-            SpiritOrb orb = activeOrbs.remove(0);
-            collectOrb(orb, playState);
+        if (playState != null && AvatarType.fromIdOrDefault(playState.getActiveAvatarId()).autoCollectsOrbs()) {
+            for (SpiritOrb orb : activeOrbs) {
+                if (activeOrbs.remove(orb)) {
+                    collectOrb(orb, playState);
+                    break;
+                }
+            }
         }
     }
 
@@ -727,19 +733,49 @@ public class LuminaFeaturesUI {
         Color templeColor = new Color(255, 215, 100);
         for (int i = 0; i < 5; i++) {
             Rectangle r = navIslandBtns[i];
-            boolean unlocked = playState.isIslandUnlocked(i);
-            boolean hov = r.contains(mouseX, mouseY);
+            boolean unlocked = (i <= 1) || playState.isIslandUnlocked(i);
+            boolean hov = unlocked && r.contains(mouseX, mouseY);
             int exp = hov ? 3 : 0;
             Rectangle dr = new Rectangle(r.x - exp, r.y - exp, r.width + exp * 2, r.height + exp * 2);
 
-            if (navIslandImgs[i] != null) {
+            if (!unlocked) {
+                BufferedImage lockedImg = (navIslandLockedImgs[i] != null)
+                        ? navIslandLockedImgs[i]
+                        : navLockedFallbackImg;
+                if (lockedImg != null) {
+                    g2.drawImage(lockedImg, dr.x, dr.y, dr.width, dr.height, null);
+                } else {
+                    Composite oldComp = g2.getComposite();
+                    if (navIslandImgs[i] != null) {
+                        g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.35f));
+                        g2.drawImage(navIslandImgs[i], dr.x, dr.y, dr.width, dr.height, null);
+                        g2.setComposite(oldComp);
+                    } else {
+                        g2.setColor(new Color(22, 24, 30, 190));
+                        g2.fillOval(dr.x, dr.y, dr.width, dr.height);
+                        g2.setColor(Color.GRAY);
+                        g2.drawOval(dr.x, dr.y, dr.width, dr.height);
+                    }
+                    // Vẽ biểu tượng ổ khóa dự phòng khi chưa thêm ảnh khóa riêng
+                    int cx = dr.x + dr.width / 2;
+                    int cy = dr.y + dr.height / 2;
+                    Stroke oldStroke = g2.getStroke();
+                    g2.setColor(new Color(18, 22, 32, 210));
+                    g2.fillOval(cx - 14, cy - 14, 28, 28);
+                    g2.setColor(new Color(210, 215, 228));
+                    g2.setStroke(new BasicStroke(2.2f));
+                    g2.drawArc(cx - 5, cy - 9, 10, 10, 0, 180);
+                    g2.fillRoundRect(cx - 7, cy - 2, 14, 11, 4, 4);
+                    g2.setStroke(oldStroke);
+                }
+            } else if (navIslandImgs[i] != null) {
                 g2.drawImage(navIslandImgs[i], dr.x, dr.y, dr.width, dr.height, null);
             } else {
                 String shortName = ElementType.getDisplayNameById(i, "ĐỀN").toUpperCase();
                 Color navColor = ElementType.getPrimaryColorById(i, templeColor);
-                g2.setColor(unlocked ? new Color(18, 32, 46, 225) : new Color(22, 24, 30, 190));
+                g2.setColor(new Color(18, 32, 46, 225));
                 g2.fillOval(dr.x, dr.y, dr.width, dr.height);
-                g2.setColor(unlocked ? navColor : Color.GRAY);
+                g2.setColor(navColor);
                 g2.drawOval(dr.x, dr.y, dr.width, dr.height);
                 g2.setFont(new Font("Arial", Font.BOLD, 12));
                 FontMetrics fm = g2.getFontMetrics();
@@ -985,8 +1021,11 @@ public class LuminaFeaturesUI {
 
         for (int i = 0; i < 5; i++) {
             if (navIslandBtns[i].contains(x, y)) {
-                ps.smoothFocusIsland(i);
-                SoundManager.playClick();
+                boolean unlocked = (i <= 1) || ps.isIslandUnlocked(i);
+                if (unlocked) {
+                    ps.smoothFocusIsland(i);
+                    SoundManager.playClick();
+                }
                 return true;
             }
         }
@@ -994,14 +1033,13 @@ public class LuminaFeaturesUI {
     }
 
     public boolean handleWorldClick(double worldX, double worldY, PlayState ps) {
-        Iterator<SpiritOrb> it = activeOrbs.iterator();
-        while (it.hasNext()) {
-            SpiritOrb orb = it.next();
+        for (SpiritOrb orb : activeOrbs) {
             if (Math.hypot(worldX - orb.worldX, worldY - orb.worldY) <= 180) {
-                it.remove();
-                collectOrb(orb, ps);
-                SoundManager.playClick();
-                return true;
+                if (activeOrbs.remove(orb)) {
+                    collectOrb(orb, ps);
+                    SoundManager.playClick();
+                    return true;
+                }
             }
         }
         return false;

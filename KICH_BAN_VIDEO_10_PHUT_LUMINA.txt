@@ -1,0 +1,296 @@
+================================================================================
+KỊCH BẢN VIDEO GIỚI THIỆU GAME "LUMINA" (THỜI LƯỢNG: 10 PHÚT 00 GIÂY)
+Hình thức: Showcase trải nghiệm game trọn vẹn (Cảnh quay + Phụ đề lồng tiếng)
+Nhóm thực hiện: Nhóm 21 - BÒ BIẾT BAY
+================================================================================
+
+HƯỚNG DẪN NHANH TRƯỚC KHI BẤM QUAY:
+1. Tốc độ đọc lời thoại chuẩn: Khoảng 140 - 150 chữ/phút (đọc tự nhiên, truyền cảm,
+   có khoảng nghỉ 1 - 2 giây khi chuyển cảnh hoặc lúc game nổ hiệu ứng để nhạc nền
+   và âm thanh SFX phát huy trọn vẹn).
+2. Chuẩn bị sẵn 2 khe lưu (Save) để quay mượt không cần cày tay giữa chừng:
+   - Khe lưu 1 (Slot 1): Đảo Lửa đang có 4 cây + sẵn ít nhất 1 hạt Lửa + đủ năng lượng
+     Lửa để quay Gacha (dùng cho cảnh chạm mốc 5 cây hồi sinh đảo & quay Gacha).
+   - Khe lưu 2 (Slot 2): Đã mở đủ 4 đảo (Lửa, Nước, Sét, Gió đều đạt mốc 15 cây rực rỡ)
+     + đã mở khóa nhiều Avatar + đã sở hữu Sách Phép (dùng để tham quan 4 đảo hoàn mỹ
+     và quay trọn chuỗi Ending phá đảo).
+3. Gợi ý ghép nhạc nền: Dùng nhạc nền của chính game (bgm_menu.wav, bgm_game.wav) để
+   mức 12% - 15% khi có giọng đọc, tăng lên 35% ở các đoạn chuyển cảnh ngắn.
+
+================================================================================
+PHÂN ĐOẠN 1 (00:00 - 01:00 | 60 giây)
+MỞ MÀN ẤN TƯỢNG (TRAILER HOOK) & GIỚI THIỆU TỔNG QUAN LUMINA
+================================================================================
+
+[PHẦN CẦN QUAY]
+- 00:00 - 00:22: Ghép nhanh 4 đoạn highlight đẹp nhất của game (mỗi đoạn 4 - 5 giây,
+  chuyển cảnh mờ dần theo nhịp nhạc):
+  + Cảnh 1: Đảo Lửa rực sáng với thiên thạch rơi và tàn tro bay.
+  + Cảnh 2: Đảo Nước với tuyết rơi và xe tuần lộc bay ngang bầu trời.
+  + Cảnh 3: Đảo Sét với tia chớp tím xé ngang cổng sấm sét và viên Lôi Cầu.
+  + Cảnh 4: Đền Thờ Trung Tâm bừng sáng đánh thức Cây Thần Ánh Sáng.
+- 00:22 - 00:45: Zoom rộng toàn cảnh 5 hòn đảo bay giữa nền vũ trụ đầy sao băng.
+- 00:45 - 01:00: Chuyển sang khung hình tiêu đề "LUMINA - Khu Vườn Ánh Sáng", hiện
+  tên nhóm (Nhóm 21 - BÒ BIẾT BAY) và danh sách các thành viên.
+
+[PHỤ ĐỀ / LỜI LỒNG TIẾNG]
+"Giữa khoảng không bao la của vũ trụ, nơi năm hòn đảo nguyên tố từng tỏa sáng rực rỡ,
+một đại phong ấn cổ xưa đã khiến cả khu vườn chìm vào giấc ngủ dài...
+Chào mừng thầy cô và các bạn đến với LUMINA — tựa game quản lý khu vườn ma thuật 2.5D
+do Nhóm 21 - BÒ BIẾT BAY chúng mình thực hiện!
+
+Trong Lumina, bạn sẽ hóa thân thành người bảo hộ ánh sáng, bắt đầu từ những hạt mầm lửa
+nhỏ bé nhất để từng bước đánh thức bốn hòn đảo nguyên tố: Lửa, Nước, Sét và Gió, tìm lại
+cuốn Sách Phép thất lạc và hồi sinh Cây Thần nơi Đền Trung Tâm.
+
+Trong 10 phút tới, hãy cùng chúng mình mở cửa thế giới Lumina và khám phá trọn vẹn mọi
+tính năng, hiệu ứng và bí mật thú vị ẩn giấu trong tựa game này nhé!"
+
+================================================================================
+PHÂN ĐOẠN 2 (01:00 - 02:30 | 1 phút 30 giây)
+KHỞI ĐỘNG GAME: INTRO 3 PHA, MENU CHÍNH & CỐT TRUYỆN MỞ ĐẦU
+================================================================================
+
+[PHẦN CẦN QUAY]
+- 01:00 - 01:15: Mở ứng dụng game lên giữa màn hình. Rê con trỏ chuột tùy biến (hình
+  mũi tên ánh sáng của Lumina) dọc theo thanh tiêu đề tự vẽ có icon riêng, kéo nhẹ cửa
+  sổ dịch chuyển một chút rồi đặt lại chính giữa.
+- 01:15 - 01:35: Để màn hình Intro chạy trọn vẹn 3 pha:
+  + Pha 1: Logo Lumina hiện lên lung linh.
+  + Pha 2: Logo nhóm BÒ BIẾT BAY cùng 4 linh vật quay theo quỹ đạo elip.
+  + Pha 3: Hiệu ứng mờ dần chuyển vào Menu chính.
+- 01:35 - 01:55: Ở Menu chính, rê chuột lần lượt qua 4 nút (New Game, Load Game,
+  Setting, Exit) để khoe hiệu ứng nổi sáng khi di chuột. Bấm thử mở/tắt âm thanh trong
+  Setting rồi bấm chọn "New Game".
+- 01:55 - 02:30: Quay màn hình cốt truyện mở đầu (Story). Bấm đọc lần lượt các khung
+  tranh minh họa và lời thoại (dừng 4 - 5 giây mỗi khung cho người xem kịp ngắm tranh),
+  sau đó bấm qua khung cuối (hoặc giới thiệu nút SKIP >> ở góc trên) để bước vào màn chơi.
+
+[PHỤ ĐỀ / LỜI LỒNG TIẾNG]
+"Ngay từ khoảnh khắc khởi chạy, Lumina gây ấn tượng với giao diện cửa sổ không viền
+tinh gọn, thanh tiêu đề được thiết kế đồng bộ theo tông màu vàng - xanh vũ trụ, đi kèm
+con trỏ chuột tùy biến riêng để người chơi hoàn toàn đắm chìm vào không khí huyền ảo.
+
+Mở đầu là đoạn Intro 3 pha chuyển động mượt mà giới thiệu biểu tượng Lumina cùng bốn
+linh vật đại diện cho bốn nguồn linh khí của thế giới. Kết thúc Intro, chúng ta bước
+vào Menu chính với nền tranh sống động, nhạc nền êm dịu và bốn lựa chọn quen thuộc:
+Bắt đầu hành trình mới, Tải bản lưu cũ, Cài đặt âm thanh và Thoát game.
+
+Khi nhấn New Game, một đoạn cốt truyện bằng tranh minh họa sẽ mở ra, dẫn dắt người chơi
+hiểu về biến cố khiến Đền Thờ Ánh Sáng rơi vào bóng tối. Qua từng khung cảnh và lời kể
+của Cụ Bảo Hộ Lumos, sứ mệnh của bạn trở nên thật rõ ràng: gieo mầm sự sống lên từng
+hòn đảo bị lãng quên để tập hợp đủ bốn nguồn năng lượng Lửa, Nước, Sét và Gió. Nếu đã
+chơi lại nhiều lần, người chơi cũng có thể nhấn nút Skip ở góc màn hình để vào game ngay."
+
+================================================================================
+PHÂN ĐOẠN 3 (02:30 - 04:30 | 2 phút 00 giây)
+THẾ GIỚI 2.5D, CAMERA MƯỢT & CƠ CHẾ TRỒNG - NÂNG CẤP - TIẾN HÓA ĐẢO
+================================================================================
+
+[PHẦN CẦN QUAY]
+- 02:30 - 02:55: Vào màn chơi chính. Kéo chuột trái di chuyển khắp không gian vũ trụ
+  (chỉ vào sao băng vụt qua, các hành tinh trôi, thiên thạch bay chậm). Lăn con lăn chuột
+  phóng to và thu nhỏ trực tiếp tại vị trí con trỏ để khoe độ mượt của camera. Lướt qua
+  Đền Thờ bị phong ấn ở trung tâm và 3 hòn đảo còn lại đang bị màn sương ma pháp bao phủ.
+- 02:55 - 03:20: Phóng to vào Đảo Lửa (đang ở trạng thái khô cằn hoang tàn dưới 5 cây).
+  Chỉ lên thanh tài nguyên góc trên trái (5 hạt Lửa có sẵn). Bấm vào một ô đất hợp lệ ->
+  nút TRỒNG bật nổi ngay trên ô đất -> trồng liền 3 - 4 cây, quay cận cảnh hiệu ứng cây
+  nảy mầm, thân cây đung đưa nhẹ và các dòng chữ "+NL" màu cam bay lên từ tán cây.
+- 03:20 - 03:50: Click vào một cây Lửa đã trồng -> hiện cặp nút NÂNG CẤP và ĐÀO.
+  Bấm Nâng cấp lên Lv.2 (tốn 3 NL) rồi lên Lv.3 (tốn 10 NL — có thể nạp nhanh Slot 1 nếu
+  cần sẵn năng lượng) để quay cận cảnh hiệu ứng vòng hào quang bùng nổ rực sáng, 24 hạt
+  ánh sáng tỏa ra và huy hiệu "★ MAX Lv.3". Sau đó bấm thử nút ĐÀO trên 1 cây Lv.1 để
+  minh họa khả năng dọn ô quy hoạch lại khu vườn.
+- 03:50 - 04:30: Tải Slot 1 (đang có 4 cây trên Đảo Lửa) rồi trồng cây thứ 5 ngay trước
+  máy quay -> ghi trọn khoảnh khắc chạm mốc 5/15 CÂY: tiếng nổ vang, banner ăn mừng hiện
+  giữa màn hình, hiệu ứng ánh sáng hồi sinh 5 giây biến toàn bộ Đảo Lửa khô cằn trở nên
+  sống động rực rỡ!
+
+[PHỤ ĐỀ / LỜI LỒNG TIẾNG]
+"Chào mừng bạn đến với khu vườn Lumina! Toàn bộ thế giới được dựng theo góc nhìn 2.5D
+Isometric với năm hòn đảo bố trí theo hình ngũ giác xoay quanh Đền Thờ Trung Tâm.
+Bạn có thể kéo thả bản đồ tự do, lăn chuột phóng to thu nhỏ cực kỳ mượt mà ngay tại
+điểm con trỏ đang đặt, và ngắm nhìn nền vũ trụ chuyển động không ngừng với những vệt sao
+băng, thiên thạch và hành tinh xa xăm.
+
+Khi mới bắt đầu, chỉ có Đảo Lửa được mở sẵn cùng 5 hạt giống đầu tiên; ba hòn đảo Nước,
+Sét và Gió vẫn đang chìm sâu dưới lớp sương mù phong ấn xoay tròn đầy bí ẩn.
+
+Bấm vào bất kỳ ô đất hợp lệ nào, menu tương tác sẽ bật lên ngay tại vị trí ô đó để bạn
+gieo hạt. Ngay khi vừa chạm đất, mầm cây sẽ bật nảy, đung đưa theo nhịp thở nguyên tố
+và tự động sản sinh năng lượng mỗi giây — từng con số cộng năng lượng bay nhẹ lên trên
+ngọn cây giúp người chơi dễ dàng cảm nhận khu vườn đang lớn lên từng chút một.
+
+Mỗi loài cây đều có thể nâng cấp qua 3 cấp độ: từ cấp 1 sinh 0.1 năng lượng mỗi giây,
+lên cấp 2 với 0.2 và đạt đỉnh ở cấp 3 với 0.5 năng lượng mỗi giây — đi kèm hiệu ứng ánh
+sáng bùng nổ rực rỡ và huy hiệu MAX vàng óng. Nếu muốn sắp xếp lại bố cục khu vườn cho
+đẹp mắt, bạn cũng có thể dùng nút Đào để nhổ cây bất cứ lúc nào.
+
+Và điều tuyệt vời nhất nằm ở cơ chế tiến hóa của mỗi hòn đảo! Ban đầu Đảo Lửa chỉ là một
+vùng đất khô cằn. Nhưng ngay khi bạn trồng đủ cây thứ 5 — hãy nhìn kìa! Một luồng sinh
+khí bùng phát, thổi bay lớp tro tàn và chính thức hồi sinh cả hòn đảo! Chưa dừng lại ở
+đó, khi đạt mốc 10 cây, đảo sẽ thức tỉnh 50% hiệu ứng môi trường và thưởng thêm 7% sản
+lượng; còn ở mốc 15 cây, hòn đảo đạt trạng thái hoàn mỹ với 100% hiệu ứng rực rỡ cùng
+mức thưởng 15% sản lượng, truyền thẳng dòng linh lực về Đền Trung Tâm!"
+
+================================================================================
+PHÂN ĐOẠN 4 (04:30 - 06:30 | 2 phút 00 giây)
+VÒNG QUAY GACHA 4 BANNER & GIẢI PHONG ẤN CÁC HÒN ĐẢO MỚI
+================================================================================
+
+[PHẦN CẦN QUAY]
+- 04:30 - 04:55: Bấm vào nút Gacha lớn ở góc dưới bên phải màn hình. Quay tổng quan
+  giao diện chọn 4 Banner nguyên tố (Banner 1 Lửa đã mở sáng, Banner 2 - 3 - 4 có ổ khóa
+  chỉ dẫn rõ cần mở đảo tương ứng).
+- 04:55 - 05:15: Bấm nút "Chi Tiết" để khoe bảng tỉ lệ rơi rõ ràng của từng Banner (chỉ
+  chuột vào dòng phần thưởng hiếm 1% SSR: mở Đảo Nước, mở Đảo Sét, mở Đảo Gió và Sách
+  Phép ở Banner 4). Sau đó bấm quay lại và mở Banner 1.
+- 05:15 - 06:00: Trong Banner 1, bấm quay thử nút x1 (tốn 1 NL) để xem màn hình kết quả,
+  rồi bấm quay x10 (tốn 10 NL) để quay ra nhiều hạt giống cùng lúc.
+  (Lưu ý quay: Quay vài lượt x10 cho tới khi nổ phần thưởng hiếm 1% SSR hạt Nước — khi
+  dựng video giữ nguyên khoảnh khắc màn hình rung lắc + 240 hạt pháo hoa nổ tung hoành
+  tráng!).
+- 06:00 - 06:30: Bấm mở mục "Lịch Sử" để khoe bảng lưu 100 lượt quay gần nhất có phân
+  trang Trước/Sau. Sau đó đóng Gacha -> màn hình tự động phát Cutscene chào mừng
+  "BĂNG TUYẾT ĐẢO • Cực Quang Thức Giấc" -> đóng cutscene, camera tự động lướt tới Đảo
+  Nước vừa tan biến lớp sương mù phong ấn!
+
+[PHỤ ĐỀ / LỜI LỒNG TIẾNG]
+"Vậy làm thế nào để kiếm thêm hạt giống và phá bỏ phong ấn cho ba hòn đảo còn lại? Câu
+trả lời nằm ở góc dưới bên phải màn hình: hệ thống Vòng Quay Gacha Nguyên Tố!
+
+Gacha của Lumina được chia thành 4 Banner riêng biệt tương ứng với Lửa, Nước, Sét và
+Gió. Ở giai đoạn đầu, các Banner phía sau sẽ được khóa lại và chỉ mở ra khi bạn giải
+phong ấn hòn đảo tương ứng, tạo nên một lộ trình khám phá rất mạch lạc.
+
+Trước khi quay, người chơi có thể bấm vào mục Chi Tiết để xem minh bạch toàn bộ tỉ lệ
+rơi của từng vật phẩm. Điểm kịch tính nhất là ở mỗi Banner đều ẩn chứa một phần thưởng
+siêu hiếm với tỉ lệ 1%: Banner 1 mở khóa Đảo Nước, Banner 2 mở Đảo Sét, Banner 3 mở Đảo
+Gió và Banner 4 ẩn giấu cuốn Sách Phép huyền thoại.
+
+Người chơi có thể chọn quay lẻ từng lượt x1 hoặc quay nhanh x10 để tăng cảm giác hồi
+hộp. Hãy cùng thử vận may với một lượt quay x10 nào!
+...Và khi chạm đúng mốc 1% siêu hiếm — màn hình lập tức rung chuyển cùng cơn mưa pháo
+hoa rực rỡ đánh dấu vật phẩm SSR đã về tay! Toàn bộ kết quả của 100 lượt quay gần nhất
+cũng được lưu gọn gàng trong mục Lịch Sử có phân trang để bạn dễ dàng tra cứu lại.
+
+Ngay khi rời khỏi màn hình Gacha, một đoạn cutscene chào mừng tuyệt đẹp sẽ vang lên,
+màn sương phong ấn tan biến, và camera tự động đưa bạn bay thẳng đến chiêm ngưỡng vùng
+đất Băng Tuyết Đảo vừa được đánh thức!"
+
+================================================================================
+PHÂN ĐOẠN 5 (06:30 - 08:15 | 1 phút 45 giây)
+TINH HOA RƠI, BÙNG NỔ LINH KHÍ (FEVER X2), 6 AVATAR ĐỒNG HÀNH & THỐNG KÊ
+================================================================================
+
+[PHẦN CẦN QUAY]
+- 06:30 - 07:05: Quay lại màn chơi chính. Đợi một quả cầu Tinh Hoa Rơi (Spirit Orb) phát
+  sáng bay trên bản đồ -> bấm nhặt để thấy chữ thưởng "+NL" / "+Hạt" bật lên và thanh
+  Bùng Nổ Linh Khí (Fever) phía trên tăng điểm. Tiếp tục trồng/nâng cấp hoặc nhặt Orb
+  để thanh Fever chạm mốc 10/10 -> quay cảnh banner "BÙNG NỔ LINH KHÍ (x2 SẢN LƯỢNG)!"
+  hiện ra cùng đồng hồ đếm ngược 30 giây và thanh năng lượng nhảy nhanh gấp đôi.
+- 07:05 - 07:50: Bấm vào khung Avatar chibi góc dưới bên trái -> mở giao diện Bộ Sưu Tập
+  Nhân Vật. Lần lượt bấm xem 6 nhân vật:
+  1. Lữ Khách Lumi (mặc định, +12% mọi nguyên tố)
+  2. Hỏa Linh Viêm Hộ (+30% Hệ Lửa)
+  3. Tinh Linh Nước (+30% Hệ Nước)
+  4. Hộ Vệ Lôi Đình (+30% Hệ Sét)
+  5. Zephyr Phong Kỵ (+30% Hệ Gió)
+  6. Hiền Giả Cổ Đạo (+20% mọi nguyên tố & tự động thu thập Tinh Hoa Rơi!)
+  Bấm mở khóa hoặc trang bị một nhân vật mới (ví dụ Hiền Giả Cổ Đạo hoặc Hộ Vệ Lôi Đình).
+- 07:50 - 08:15: Chuyển sang tab "Thống Kê" ngay trong cửa sổ Avatar -> chỉ chuột qua
+  đồng hồ thời gian chơi, tổng số cây trồng/nâng cấp, tổng lượt Gacha và biểu đồ tài
+  nguyên tích lũy 4 hệ. Sau đó thoát ra màn chơi -> chỉ vào Avatar chibi góc dưới trái
+  đã đổi sang nhân vật mới và chờ vài giây để bong bóng thoại tự động bật lên cực dễ
+  thương.
+
+[PHỤ ĐỀ / LỜI LỒNG TIẾNG]
+"Để trải nghiệm chăm vườn không bao giờ nhàm chán, Lumina còn có thêm nhiều cơ chế tương
+tác cực kỳ cuốn hút. Trong lúc bạn đang khám phá bản đồ, những quả cầu **Tinh Hoa Rơi**
+lấp lánh sẽ xuất hiện ngẫu nhiên quanh các hòn đảo. Chỉ cần nhanh tay bấm vào, bạn sẽ
+nhận ngay năng lượng hoặc hạt giống thưởng miễn phí!
+
+Mỗi hành động trồng cây, nâng cấp hay nhặt Tinh Hoa đều tiếp sức cho thanh **Bùng Nổ
+Linh Khí** phía trên màn hình. Khi tích đủ 10 điểm, chế độ Fever sẽ kích hoạt rực rỡ,
+nhân đôi toàn bộ sản lượng năng lượng của cả khu vườn suốt 30 giây liên tục!
+
+Tiếp theo, hãy cùng mở khung Avatar ở góc dưới bên trái để gặp gỡ **6 nhân vật đồng
+hành** của Lumina: từ Lữ Khách Lumi năng động, Hỏa Linh Viêm Hộ, Tinh Linh Nước, Hộ Vệ
+Lôi Đình hệ Sét, Zephyr Phong Kỵ cho đến Hiền Giả Cổ Đạo uyên bác. Mỗi nhân vật không
+chỉ có tranh minh họa toàn thân và ảnh chibi riêng biệt, mà còn sở hữu kỹ năng nội tại
+độc đáo giúp tăng từ 12% đến 30% sản lượng năng lượng. Đặc biệt, Hiền Giả Cổ Đạo còn có
+năng lực tự động thu thập Tinh Hoa Rơi mỗi khi chúng xuất hiện!
+
+Bên cạnh đó, tab **Thống Kê** sẽ ghi lại trọn vẹn hành trình của bạn: từ tổng thời gian
+chơi, số cây đã gieo trồng và nâng cấp, số lượt quay Gacha cho đến tổng năng lượng thu
+hoạch của từng hệ. Và khi quay lại khu vườn, nhân vật bạn vừa chọn không chỉ hiện diện
+ở góc màn hình mà thỉnh thoảng còn trò chuyện, cổ vũ bạn qua những bong bóng thoại
+sinh động nữa đấy!"
+
+================================================================================
+PHÂN ĐOẠN 6 (08:15 - 10:00 | 1 phút 45 giây)
+LƯU/TẢI 3 KHE, THAM QUAN 4 ĐẢO HOÀN MỸ, ENDING HỒI SINH & LỜI KẾT
+================================================================================
+
+[PHẦN CẦN QUAY]
+- 08:15 - 08:40: Bấm nút Cài đặt (bánh răng góc trên phải) -> chọn "Save Game" -> quay
+  màn hình 3 khe lưu hiển thị trực quan ảnh chibi nhân vật, ngày giờ lưu, số đảo đã mở
+  và tài nguyên 4 hệ -> bấm lưu thử vào Slot 3. Sau đó bấm "Load Game" -> chọn tải
+  Slot 2 (bản lưu đã hoàn thiện cả 4 đảo đạt 15 cây + đã có Sách Phép).
+- 08:40 - 09:15: Dùng cột 5 nút dịch chuyển nhanh ở cạnh phải màn hình để camera lướt
+  mượt mà tham quan lần lượt 4 hòn đảo ở trạng thái hoàn mỹ 15/15 cây (dừng 7 - 8 giây
+  mỗi đảo để người xem thưởng thức trọn vẹn hiệu ứng):
+  + Bấm nút Đảo Lửa: ngắm thiên thạch nổ, khói và tàn tro rực đỏ.
+  + Bấm nút Đảo Nước: ngắm 35 bông tuyết xoay, 2 người tuyết và xe tuần lộc bay để lại
+    vệt bụi sao lấp lánh.
+  + Bấm nút Đảo Sét: ngắm cổng sấm sét uy nghi, hồ phản chiếu, tia chớp tím phân nhánh
+    và viên Lôi Cầu phát sáng trên ngọn cây.
+  + Bấm nút Đảo Gió: ngắm cột gió xoáy, tinh linh gió và hàng trăm chiếc lá ngọc cuốn
+    bay theo những cơn gió giật.
+- 09:15 - 09:45: Bấm nút Đền Trung Tâm -> bấm vào biểu tượng **Sách Phép** đang phát
+  sáng ở góc trên bên phải -> quay trọn chuỗi **Cutscene Ending** gồm 6 câu thoại cùng
+  hiệu ứng nền và Đền Thờ biến đổi mượt mà qua 5 giai đoạn, đánh thức Cây Thần Ánh Sáng
+  tỏa sáng rực rỡ -> hiện màn hình **Chúc Mừng Phá Đảo (Victory)**.
+- 09:45 - 10:00: Đóng bảng Victory, thu nhỏ camera để lấy trọn khung cảnh lung linh của
+  cả 5 hòn đảo sau khi hồi sinh, hiện chữ "LUMINA — Cảm ơn thầy cô và các bạn đã theo
+  dõi!" và tên nhóm Nhóm 21 - BÒ BIẾT BAY, rồi nhạc nền nhỏ dần kết thúc đúng 10:00.
+
+[PHỤ ĐỀ / LỜI LỒNG TIẾNG]
+"Với một tựa game chăm vườn thư giãn, việc lưu giữ thành quả là điều không thể thiếu.
+Qua bảng Cài đặt, Lumina hỗ trợ **3 khe lưu độc lập**, hiển thị trực quan nhân vật bạn
+đang đồng hành, thời gian lưu, số đảo đã mở và lượng tài nguyên của từng hệ. Bây giờ,
+chúng mình sẽ tải một bản lưu đã hoàn thiện cả bốn hòn đảo để mời mọi người cùng du
+ngoạn thế giới Lumina ở trạng thái rực rỡ nhất!
+
+Chỉ với một cú chạm vào cột nút dịch chuyển nhanh bên phải, camera sẽ lướt êm ái đưa ta
+đi qua từng kỳ quan:
+- Đầu tiên là **Hỏa Tinh Đảo** rực cháy với những cơn mưa thiên thạch và tàn tro bay
+  lấp lánh.
+- Tiếp đến là **Băng Tuyết Đảo** mộng mơ dưới làn tuyết rơi xoay nhẹ, nơi hai chú người
+  tuyết ngắm nhìn cỗ xe tuần lộc lướt qua bầu trời đầy bụi sao.
+- Phía Tây Nam là **Lôi Đình Đảo** đầy uy lực với cổng sấm sét, những tia chớp tím xé
+  ngang mặt hồ phản chiếu và viên Lôi Cầu cổ xưa tỏa sáng phía trên tán cây.
+- Và cuối cùng là **Phong Vân Đảo** ngập tràn sức sống với tinh linh gió, cột gió xoay
+  và hàng trăm chiếc lá ngọc tung bay theo từng nhịp gió giật.
+
+Khi bốn nguồn linh khí đã trọn vẹn hội tụ và cuốn **Sách Phép** từ Banner 4 đã nằm trong
+tay, hãy cùng kích hoạt nghi thức cuối cùng ở góc trên bên phải!
+Từng dòng năng lượng từ bốn phương ùa về Đền Trung Tâm, xóa tan vết nứt phong ấn qua
+năm giai đoạn chuyển cảnh đầy cảm xúc... Cây Thần Ánh Sáng chính thức thức giấc, trả lại
+vẻ đẹp rực rỡ muôn màu cho thế giới Lumina!
+
+Và đó là toàn bộ hành trình khám phá tựa game **Lumina** của Nhóm 21 - BÒ BIẾT BAY. Hy
+vọng những phút giây vừa rồi đã mang lại cho thầy cô và các bạn một trải nghiệm thật thư
+giãn và ấn tượng. Cảm ơn mọi người đã theo dõi — hẹn gặp lại trong khu vườn ánh sáng
+Lumina!"
+
+================================================================================
+TỔNG KẾT PHÂN BỔ THỜI LƯỢNG:
+- Phân đoạn 1 (00:00 - 01:00):  60 giây — Trailer mở màn & Giới thiệu tổng quan
+- Phân đoạn 2 (01:00 - 02:30):  90 giây — Intro 3 pha, Menu chính & Cốt truyện
+- Phân đoạn 3 (02:30 - 04:30): 120 giây — Bản đồ 2.5D, Camera, Trồng/Nâng/Tiến hóa đảo
+- Phân đoạn 4 (04:30 - 06:30): 120 giây — Gacha 4 Banner, Nổ SSR 1% & Mở đảo mới
+- Phân đoạn 5 (06:30 - 08:15): 105 giây — Tinh Hoa Rơi, Fever x2, 6 Avatar & Thống kê
+- Phân đoạn 6 (08:15 - 10:00): 105 giây — Save/Load 3 khe, 4 Đảo 15 cây, Ending & Kết
+TỔNG CỘNG: 600 giây = ĐÚNG 10 PHÚT 00 GIÂY
+================================================================================
