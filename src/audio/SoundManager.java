@@ -43,6 +43,8 @@ public final class SoundManager {
     private static String currentBgmPath = "";
     private static String desiredBgmPath = AssetPaths.BGM_MENU;
     private static boolean ambientDesired = false;
+    private static int pausedBgmFrame = 0;
+    private static int pausedAmbientFrame = 0;
 
     static {
         preloadSfx(AssetPaths.SFX_CLICK);
@@ -59,8 +61,8 @@ public final class SoundManager {
     public static void toggle() {
         enabled = !enabled;
         if (!enabled) {
-            stopBgm();
-            stopAmbientLeaves();
+            pauseBgm();
+            pauseAmbientLeaves();
             stopCachedSfx();
         } else {
             playBgmTrack(desiredBgmPath);
@@ -90,7 +92,15 @@ public final class SoundManager {
         desiredBgmPath = path;
         if (!enabled) return;
         try {
-            if (bgmClip != null && bgmClip.isRunning() && path.equals(currentBgmPath)) {
+            // Nếu đúng bản nhạc đang mở sẵn (vừa tắt tạm dừng), tiếp tục phát từ đúng vị trí đã lưu
+            if (bgmClip != null && bgmClip.isOpen() && path.equals(currentBgmPath)) {
+                if (bgmClip.isRunning()) {
+                    return;
+                }
+                int frameLen = bgmClip.getFrameLength();
+                int resumeFrame = (frameLen > 0) ? Math.max(0, Math.min(pausedBgmFrame, frameLen - 1)) : 0;
+                bgmClip.setFramePosition(resumeFrame);
+                bgmClip.loop(Clip.LOOP_CONTINUOUSLY);
                 return;
             }
             stopBgm();
@@ -105,8 +115,21 @@ public final class SoundManager {
             boolean isMenuOrIntro = path.endsWith("bgm_menu.wav") || path.endsWith("bgm.wav");
             applyGain(bgmClip, isMenuOrIntro ? MENU_BGM_GAIN_DB : GAME_BGM_GAIN_DB);
 
+            pausedBgmFrame = 0;
             bgmClip.loop(Clip.LOOP_CONTINUOUSLY);
             currentBgmPath = path;
+        } catch (Exception ignored) {}
+    }
+
+    private static void pauseBgm() {
+        try {
+            if (bgmClip != null && bgmClip.isOpen()) {
+                int frameLen = bgmClip.getFrameLength();
+                if (frameLen > 0) {
+                    pausedBgmFrame = (int) (bgmClip.getLongFramePosition() % frameLen);
+                }
+                bgmClip.stop();
+            }
         } catch (Exception ignored) {}
     }
 
@@ -117,6 +140,7 @@ public final class SoundManager {
                 bgmClip.close();
                 bgmClip = null;
                 currentBgmPath = "";
+                pausedBgmFrame = 0;
             }
         } catch (Exception ignored) {}
     }
@@ -125,7 +149,15 @@ public final class SoundManager {
         ambientDesired = true;
         if (!enabled) return;
         try {
-            if (ambientClip != null && ambientClip.isRunning()) return;
+            // Tiếp tục tiếng lá gió từ đúng vị trí tạm dừng nếu Clip vẫn đang mở
+            if (ambientClip != null && ambientClip.isOpen()) {
+                if (ambientClip.isRunning()) return;
+                int frameLen = ambientClip.getFrameLength();
+                int resumeFrame = (frameLen > 0) ? Math.max(0, Math.min(pausedAmbientFrame, frameLen - 1)) : 0;
+                ambientClip.setFramePosition(resumeFrame);
+                ambientClip.loop(Clip.LOOP_CONTINUOUSLY);
+                return;
+            }
             stopAmbientLeaves();
 
             File f = new File(AssetPaths.AMB_LEAVES);
@@ -136,7 +168,20 @@ public final class SoundManager {
                 ambientClip.open(ais);
             }
             applyGain(ambientClip, AMBIENT_GAIN_DB);
+            pausedAmbientFrame = 0;
             ambientClip.loop(Clip.LOOP_CONTINUOUSLY);
+        } catch (Exception ignored) {}
+    }
+
+    private static void pauseAmbientLeaves() {
+        try {
+            if (ambientClip != null && ambientClip.isOpen()) {
+                int frameLen = ambientClip.getFrameLength();
+                if (frameLen > 0) {
+                    pausedAmbientFrame = (int) (ambientClip.getLongFramePosition() % frameLen);
+                }
+                ambientClip.stop();
+            }
         } catch (Exception ignored) {}
     }
 
@@ -146,6 +191,7 @@ public final class SoundManager {
                 ambientClip.stop();
                 ambientClip.close();
                 ambientClip = null;
+                pausedAmbientFrame = 0;
             }
         } catch (Exception ignored) {}
     }

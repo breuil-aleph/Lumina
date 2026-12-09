@@ -114,6 +114,10 @@ public final class AssetPaths {
     public static final String BTN_SAVE            = DIR_UI_COMMON + "btn_save";
     public static final String BTN_SOUND_ON        = DIR_UI_COMMON + "btn_sound_on";
     public static final String BTN_SOUND_OFF       = DIR_UI_COMMON + "btn_sound_off";
+    public static final String BTN_SHAKE_ON        = DIR_UI_COMMON + "btn_shake_on";
+    public static final String BTN_SHAKE_OFF       = DIR_UI_COMMON + "btn_shake_off";
+    public static final String BTN_LANGUAGE_VI     = DIR_UI_COMMON + "btn_language_vi";
+    public static final String BTN_FULLSCREEN      = DIR_UI_COMMON + "btn_fullscreen";
     public static final String BTN_MAINMENU        = DIR_UI_COMMON + "btn_mainmenu";
 
     // =========================================================================

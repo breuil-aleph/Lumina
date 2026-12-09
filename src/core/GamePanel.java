@@ -313,6 +313,13 @@ public class GamePanel extends JPanel implements Runnable {
         // Tạo bản sao Graphics2D riêng (g.create) rồi dispose() trong finally để tránh làm bẩn trạng thái vẽ của Swing
         Graphics2D g2 = (Graphics2D) g.create();
         try {
+            if (GameSettings.isScreenShakeEnabled()) {
+                int sx = GameSettings.getShakeOffsetX();
+                int sy = GameSettings.getShakeOffsetY();
+                if (sx != 0 || sy != 0) {
+                    g2.translate(sx, sy);
+                }
+            }
             gsm.draw(g2);
         } finally {
             g2.dispose();

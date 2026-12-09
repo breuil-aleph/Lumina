@@ -2,6 +2,7 @@ package state;
 
 import audio.SoundManager;
 import core.AssetPaths;
+import core.GameSettings;
 import util.ImageLoader;
 import ui.LuminaTheme;
 import java.awt.Color;
@@ -38,10 +39,12 @@ public class MenuState extends GameState {
     private boolean hoverExit = false;
 
     private boolean isSettingsOpen = false;
-    private Rectangle modalBox = new Rectangle(240, 110, 320, 380);
-    private Rectangle modalBtnLoad = new Rectangle(285, 205, 230, 50);
-    private Rectangle modalBtnAudio = new Rectangle(285, 275, 230, 50);
-    private Rectangle modalBtnClose = new Rectangle(518, 122, 30, 30);
+    private Rectangle modalBox = new Rectangle(240, 80, 320, 440);
+    private Rectangle modalBtnAudio = new Rectangle(285, 150, 230, 46);
+    private Rectangle modalBtnShake = new Rectangle(285, 208, 230, 46);
+    private Rectangle modalBtnLanguage = new Rectangle(285, 266, 230, 46);
+    private Rectangle modalBtnFullscreen = new Rectangle(285, 324, 230, 46);
+    private Rectangle modalBtnClose = new Rectangle(518, 92, 30, 30);
     private int lastMouseX = -1, lastMouseY = -1;
     private int timer = 0;
 
@@ -154,9 +157,6 @@ public class MenuState extends GameState {
             g2.drawString("X", modalBtnClose.x + 10, modalBtnClose.y + 20);
         }
 
-        drawMenuImageOrFallbackButton(g2, modalBtnLoad, AssetPaths.BTN_LOAD, "Load Game",
-                modalBtnLoad.contains(lastMouseX, lastMouseY));
-
         boolean isSoundOn = SoundManager.isEnabled();
         drawMenuImageOrFallbackButton(
                 g2,
@@ -164,6 +164,31 @@ public class MenuState extends GameState {
                 isSoundOn ? AssetPaths.BTN_SOUND_ON : AssetPaths.BTN_SOUND_OFF,
                 isSoundOn ? "Sound: On" : "Sound: Off",
                 modalBtnAudio.contains(lastMouseX, lastMouseY)
+        );
+
+        boolean isShakeOn = GameSettings.isScreenShakeEnabled();
+        drawMenuImageOrFallbackButton(
+                g2,
+                modalBtnShake,
+                isShakeOn ? AssetPaths.BTN_SHAKE_ON : AssetPaths.BTN_SHAKE_OFF,
+                isShakeOn ? "Hiệu ứng rung: On" : "Hiệu ứng rung: Off",
+                modalBtnShake.contains(lastMouseX, lastMouseY)
+        );
+
+        drawMenuImageOrFallbackButton(
+                g2,
+                modalBtnLanguage,
+                AssetPaths.BTN_LANGUAGE_VI,
+                "Ngôn ngữ: Tiếng Việt",
+                modalBtnLanguage.contains(lastMouseX, lastMouseY)
+        );
+
+        drawMenuImageOrFallbackButton(
+                g2,
+                modalBtnFullscreen,
+                AssetPaths.BTN_FULLSCREEN,
+                "Full Screen",
+                modalBtnFullscreen.contains(lastMouseX, lastMouseY)
         );
     }
 
@@ -235,7 +260,17 @@ public class MenuState extends GameState {
             g2.setColor(new Color(230, 245, 235));
         }
 
+        // Tự co cỡ chữ nhẹ nếu nhãn dài hơn chiều ngang nút (khi chưa gắn ảnh nút)
+        int fontSize = isHovered ? 22 : 20;
+        Font btnFont = new Font("Arial", Font.BOLD, fontSize);
+        g2.setFont(btnFont);
         FontMetrics fm = g2.getFontMetrics();
+        while (fontSize > 13 && fm.stringWidth(text) > w - 20) {
+            fontSize--;
+            btnFont = new Font("Arial", Font.BOLD, fontSize);
+            g2.setFont(btnFont);
+            fm = g2.getFontMetrics();
+        }
         int textX = x + (w - fm.stringWidth(text)) / 2;
         int textY = y + ((h - fm.getHeight()) / 2) + fm.getAscent();
         g2.drawString(text, textX, textY);
@@ -259,12 +294,17 @@ public class MenuState extends GameState {
             if (modalBtnClose.contains(x, y) || !modalBox.contains(x, y)) {
                 isSettingsOpen = false;
                 SoundManager.playClick();
-            } else if (modalBtnLoad.contains(x, y)) {
-                isSettingsOpen = false;
-                SoundManager.playClick();
-                gsm.openLoadMenu();
             } else if (modalBtnAudio.contains(x, y)) {
                 SoundManager.toggle();
+                SoundManager.playClick();
+            } else if (modalBtnShake.contains(x, y)) {
+                GameSettings.toggleScreenShake();
+                SoundManager.playClick();
+                if (GameSettings.isScreenShakeEnabled()) {
+                    GameSettings.triggerScreenShake(8.0, 260L);
+                }
+            } else if (modalBtnLanguage.contains(x, y) || modalBtnFullscreen.contains(x, y)) {
+                // Nút trưng bày (chưa gán chức năng)
                 SoundManager.playClick();
             }
             return;

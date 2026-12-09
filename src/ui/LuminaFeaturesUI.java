@@ -3,6 +3,7 @@ package ui;
 import audio.SoundManager;
 import core.AssetPaths;
 import core.GamePanel;
+import core.GameSettings;
 import data.AvatarType;
 import data.ElementType;
 import map.MapGeometry;
@@ -182,6 +183,7 @@ public class LuminaFeaturesUI {
                     new Color(255, 225, 95)
             );
             SoundManager.playBoom();
+            GameSettings.triggerScreenShake(12.0, 550L);
         }
     }
 
@@ -215,6 +217,7 @@ public class LuminaFeaturesUI {
                     elemColor
             );
             SoundManager.playBoom();
+            GameSettings.triggerScreenShake(11.0, 500L);
         } else if (newPlantCount == 10) {
             triggerMilestoneBanner(
                     islandName.toUpperCase() + " THỨC TỈNH 50% HIỆU ỨNG (10/15 CÂY)!",
@@ -222,6 +225,7 @@ public class LuminaFeaturesUI {
                     elemColor
             );
             SoundManager.playBoom();
+            GameSettings.triggerScreenShake(9.0, 420L);
         } else if (newPlantCount == 15) {
             triggerMilestoneBanner(
                     islandName.toUpperCase() + " ĐẠT TRẠNG THÁI HOÀN MỸ (15/15 CÂY)!",
@@ -229,6 +233,7 @@ public class LuminaFeaturesUI {
                     elemColor
             );
             SoundManager.playBoom();
+            GameSettings.triggerScreenShake(12.0, 550L);
         }
     }
 
@@ -849,11 +854,13 @@ public class LuminaFeaturesUI {
         Paint oldPaint = g2.getPaint();
 
         int shakeX = 0, shakeY = 0;
-        if (feverActive && (now - feverTriggeredAtMs) < 900) {
-            shakeX = (int) Math.round(Math.sin(sec * 55) * 3);
-            shakeY = (int) Math.round(Math.cos(sec * 48) * 2);
-        } else if (levelStep >= 4 || feverActive) {
-            shakeY = (int) Math.round(Math.sin(sec * (feverActive ? 16 : 9)) * 1.5);
+        if (GameSettings.isScreenShakeEnabled()) {
+            if (feverActive && (now - feverTriggeredAtMs) < 900) {
+                shakeX = (int) Math.round(Math.sin(sec * 55) * 3);
+                shakeY = (int) Math.round(Math.cos(sec * 48) * 2);
+            } else if (levelStep >= 4 || feverActive) {
+                shakeY = (int) Math.round(Math.sin(sec * (feverActive ? 16 : 9)) * 1.5);
+            }
         }
 
         Rectangle dr = new Rectangle(feverBarRect.x + shakeX, feverBarRect.y + shakeY,
