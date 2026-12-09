@@ -102,6 +102,8 @@ public final class AssetPaths {
     // UI - COMMON
     // =========================================================================
     public static final String APP_ICON            = DIR_UI_COMMON + "icon.png";
+    public static final String CURSOR_DEFAULT      = DIR_UI_COMMON + "cursor";
+    public static final String CURSOR_CLICK        = DIR_UI_COMMON + "cursor_click";
     public static final String WORLD_BACKGROUND    = DIR_UI_COMMON + "background.png";
     public static final String NEBULA_LAYER        = DIR_UI_COMMON + "nebula_layer.png";
     public static final String SHOOTING_STAR       = DIR_UI_COMMON + "shooting_star.png";
