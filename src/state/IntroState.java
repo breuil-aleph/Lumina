@@ -43,7 +43,6 @@ public class IntroState extends GameState {
     private static final int PHASE_TEAM_INTRO = 1;
     private static final int PHASE_GLOBAL_OUT = 2;
 
-    private static final int TITLE_FADE_IN_FRAMES  = 75;
     private static final int TITLE_HOLD_FRAMES     = 110;
     private static final int TITLE_FADE_OUT_FRAMES = 90;
 
@@ -70,7 +69,7 @@ public class IntroState extends GameState {
     private int timer = 0;
     private double cowOrbitAngle = 0;
 
-    private float titleAlpha = 0.0f;
+    private float titleAlpha = 1.0f;
     private float teamAlpha = 0.0f;
     private float globalAlpha = 1.0f;
 
@@ -154,12 +153,10 @@ public class IntroState extends GameState {
         }
 
         if (phase == PHASE_GAME_TITLE) {
-            if (phaseTimer <= TITLE_FADE_IN_FRAMES) {
-                titleAlpha = Math.min(1.0f, phaseTimer / (float) TITLE_FADE_IN_FRAMES);
-            } else if (phaseTimer <= TITLE_FADE_IN_FRAMES + TITLE_HOLD_FRAMES) {
+            if (phaseTimer <= TITLE_HOLD_FRAMES) {
                 titleAlpha = 1.0f;
             } else {
-                int outTick = phaseTimer - TITLE_FADE_IN_FRAMES - TITLE_HOLD_FRAMES;
+                int outTick = phaseTimer - TITLE_HOLD_FRAMES;
                 titleAlpha = Math.max(0.0f, 1.0f - (outTick / (float) TITLE_FADE_OUT_FRAMES));
                 if (titleAlpha <= 0.0f) {
                     phase = PHASE_TEAM_INTRO;

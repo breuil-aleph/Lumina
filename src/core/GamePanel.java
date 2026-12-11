@@ -2,6 +2,7 @@ package core;
 
 import state.GameStateManager;
 import state.PlayState;
+import util.CursorManager;
 import javax.swing.JPanel;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -60,6 +61,7 @@ public class GamePanel extends JPanel implements Runnable {
         this.setBackground(Color.BLACK);
         this.setDoubleBuffered(true);
         this.setFocusable(true);
+        CursorManager.applyDefault(this);
 
         this.gsm = new GameStateManager(this);
         setupMouseListeners();
@@ -169,6 +171,7 @@ public class GamePanel extends JPanel implements Runnable {
             public void mousePressed(MouseEvent e) {
                 // [Bước 1] Ghi nhớ vị trí nhấn chuột ban đầu để phân biệt "click chọn" hay "kéo bản đồ"
                 requestFocusInWindow();
+                CursorManager.applyClick(GamePanel.this);
                 pressX = lastX = e.getX();
                 pressY = lastY = e.getY();
                 isDragging = false;
@@ -195,11 +198,17 @@ public class GamePanel extends JPanel implements Runnable {
 
             @Override
             public void mouseReleased(MouseEvent e) {
+                CursorManager.applyDefault(GamePanel.this);
                 // [Bước 3] Chỉ chuyển thành sự kiện click nếu người chơi KHÔNG kéo bản đồ
                 if (!isDragging) {
                     gsm.mousePressed(e.getX(), e.getY());
                 }
                 isDragging = false;
+            }
+
+            @Override
+            public void mouseExited(MouseEvent e) {
+                CursorManager.applyDefault(GamePanel.this);
             }
 
             @Override
@@ -304,6 +313,13 @@ public class GamePanel extends JPanel implements Runnable {
         // Tạo bản sao Graphics2D riêng (g.create) rồi dispose() trong finally để tránh làm bẩn trạng thái vẽ của Swing
         Graphics2D g2 = (Graphics2D) g.create();
         try {
+            if (GameSettings.isScreenShakeEnabled()) {
+                int sx = GameSettings.getShakeOffsetX();
+                int sy = GameSettings.getShakeOffsetY();
+                if (sx != 0 || sy != 0) {
+                    g2.translate(sx, sy);
+                }
+            }
             gsm.draw(g2);
         } finally {
             g2.dispose();

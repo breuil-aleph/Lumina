@@ -20,9 +20,8 @@ import java.awt.geom.AffineTransform;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Point2D;
 import java.awt.image.BufferedImage;
-import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /*
  * =============================================================================
@@ -175,7 +174,7 @@ public class Plant {
     private double swayTimer = Math.random() * 10;
     private int badgeTextW = -1;
 
-    private final List<EnergyPopText> energyPopups = new ArrayList<>();
+    private final List<EnergyPopText> energyPopups = new CopyOnWriteArrayList<>();
     private int popupSeq = 0;
 
     private boolean upgradeVfxActive = false;
@@ -203,8 +202,9 @@ public class Plant {
 
     public void spawnEnergyPopup(double amount) {
         if (amount <= 0.0001) return;
-        if (energyPopups.size() >= 8) {
-            energyPopups.remove(0);
+        while (energyPopups.size() >= 8) {
+            EnergyPopText oldest = energyPopups.isEmpty() ? null : energyPopups.get(0);
+            if (oldest == null || !energyPopups.remove(oldest)) break;
         }
         energyPopups.add(new EnergyPopText(amount, System.currentTimeMillis(), popupSeq++));
     }
@@ -367,12 +367,10 @@ public class Plant {
         Color elemBright = getVfxColor().brighter();
         Color elemGlow = new Color(elemBright.getRed(), elemBright.getGreen(), elemBright.getBlue(), 110);
 
-        Iterator<EnergyPopText> it = energyPopups.iterator();
-        while (it.hasNext()) {
-            EnergyPopText pop = it.next();
+        for (EnergyPopText pop : energyPopups) {
             long elapsed = now - pop.createdAt;
             if (elapsed >= EnergyPopText.DURATION_MS) {
-                it.remove();
+                energyPopups.remove(pop);
                 continue;
             }
 

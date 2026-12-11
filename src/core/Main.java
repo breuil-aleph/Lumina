@@ -1,5 +1,6 @@
 package core;
 
+import util.CursorManager;
 import util.ImageLoader;
 import javax.swing.JButton;
 import javax.swing.JFrame;
@@ -53,6 +54,9 @@ public class Main {
             window.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
             window.setResizable(false);
             window.setUndecorated(true); // Tắt thanh tiêu đề nhỏ mặc định của Windows
+
+            // Nạp con trỏ chuột tùy biến bằng hình ảnh (nếu có file res/ui/common/cursor.png)
+            CursorManager.init(AssetPaths.CURSOR_DEFAULT, AssetPaths.CURSOR_CLICK);
 
             // [Bước 3] Nạp icon ứng dụng và thu phóng sẵn nhiều kích cỡ (16px -> 256px)
             // Tại sao tạo nhiều kích cỡ? Để Windows/Taskbar chọn đúng cỡ phù hợp mà không bị răng cưa hay mờ ảnh.
@@ -144,10 +148,13 @@ public class Main {
 
             JPanel container = new JPanel(new BorderLayout());
             GamePanel gamePanel = new GamePanel();
+            CursorManager.applyDefault(titleBar);
+            CursorManager.applyDefault(container);
             container.add(titleBar, BorderLayout.NORTH);
             container.add(gamePanel, BorderLayout.CENTER);
 
             window.setContentPane(container);
+            CursorManager.applyDefault(window);
             window.pack();
             window.setLocationRelativeTo(null);
             window.setVisible(true);
@@ -169,7 +176,11 @@ public class Main {
                 setBorderPainted(false);
                 setContentAreaFilled(false);
                 setOpaque(false);
-                setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+                if (CursorManager.hasCustomCursor()) {
+                    CursorManager.applyDefault(this);
+                } else {
+                    setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+                }
 
                 addMouseListener(new MouseAdapter() {
                     @Override

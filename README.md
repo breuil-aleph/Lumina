@@ -1,4 +1,4 @@
-# Lumina — Khu Vườn Nguyên Tố
+# Lumina — Khu Vườn Nguyên Tố (Đồ Án Lập Trình Hướng Đối Tượng - Java)
 
 **Lumina** là tựa game mô phỏng xây dựng & khám phá khu vườn ma thuật 2.5D (góc nhìn Isometric) được phát triển bằng **Java Swing / Java2D** thuần (không sử dụng game engine bên ngoài). Người chơi vào vai Lữ Khách đánh thức 4 hòn đảo nguyên tố (**Lửa**, **Nước**, **Sét**, **Gió**), trồng và nâng cấp cây để thu thập năng lượng, quay vòng quay **Gacha** mở khóa các đảo phong ấn cùng cuốn **Sách Thánh**, từ đó hồi sinh **Cây Thần** tại **Đền Thờ Trung Tâm**.
 

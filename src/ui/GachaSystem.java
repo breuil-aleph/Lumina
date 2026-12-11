@@ -3,6 +3,7 @@ package ui;
 import audio.SoundManager;
 import core.AssetPaths;
 import core.GamePanel;
+import core.GameSettings;
 import data.ElementType;
 import data.PlayerProgress;
 import data.PlayerStats;
@@ -264,7 +265,7 @@ public class GachaSystem {
         g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
 
-        if (ssrBoomActive && screen == SCREEN_RESULT) {
+        if (GameSettings.isScreenShakeEnabled() && ssrBoomActive && screen == SCREEN_RESULT) {
             long elapsed = System.currentTimeMillis() - ssrBoomStartMs;
             if (elapsed < 1400) {
                 double decay = 1.0 - (elapsed / 1400.0);
